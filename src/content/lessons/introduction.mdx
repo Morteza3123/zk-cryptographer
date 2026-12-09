@@ -1,0 +1,73 @@
+---
+track: cryptography
+module: "Getting started"
+lessonNumber: "00"
+title: "Cryptography for Zero Knowledge — Introduction"
+duration: "5:31"
+description: "Your phone shows a green checkmark beside “I’m over 18.” What did the verifier actually learn? Follow one age check from a typed birthday to a signed credential, then explore the 23 topics in this track."
+order: 0
+youtubeHref: "https://www.youtube.com/watch?v=ly-_dPxYpA8"
+prevTitle: "Coding Theory & Reed–Solomon Codes"
+prevHref: "/learn/math/reed-solomon-coding-theory"
+nextTitle: "Complexity & NP Relations"
+---
+
+import AgeCheck from "../../components/figures/AgeCheck.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+
+Imagine an app that asks you to enter your birthday. You tap **Prove**, and a verifier accepts your proof without seeing the date. Now imagine you typed your older cousin’s birthday. Would the checkmark still appear?
+
+If the app only checks the date you enter, **yes**. The arithmetic can be perfect even when the birthday is made up.
+
+## One birthday or two?
+
+Suppose a trusted issuer signs a credential containing your date of birth. The verifier knows the issuer’s public key and sets the date for the age check. Your phone can now prove that the signature is valid and that the birthday meets the age requirement.
+
+There’s a small but important detail in that sentence. Does the age check use **the same birthday** that the issuer signed?
+
+<AgeCheck />
+
+When the two checks use separate inputs, someone can present a valid credential and supply a different birthday for the comparison. A circuit can rule this out by feeding the signed date into both checks or by explicitly enforcing equality between the dates.
+
+Even then, the precise claim matters. A passing proof says the signed date meets the age requirement. If the app also needs to establish that the credential belongs to the person presenting it, the protocol must check that connection too.
+
+## Why study cryptography before proof systems?
+
+In [Math for Zero Knowledge](/learn/math), we built up the tools to describe computations, from finite fields and polynomials to elliptic curves and pairings. Cryptography gives us a way to ask what someone could convince a verifier to accept, even if they choose their inputs strategically.
+
+You can see this distinction in two examples from the math series.
+
+- **[Commitments](/learn/math/commitment-schemes).** Alice sends a commitment to her choice. What prevents her from opening it as a different choice later? That guarantee is called **binding**.
+- **[Merkle trees](/learn/math/merkle-trees-vector-commitments).** Bob recomputes a root from a leaf and a path. If the prover also gets to pick the root, how does Bob know the leaf belongs to the collection he cares about? He needs a root he trusts.
+
+You can build a working Circom demo before you know how to answer every one of these questions. They become essential when you need to explain exactly what your application guarantees.
+
+## Learning with AI
+
+Try asking an AI assistant to explain digital signatures, then ask it to explain an age comparison in a circuit. Both explanations can be correct while leaving the most important question unanswered. Where do the two computations share a value?
+
+Throughout this series, pause before each reveal and predict what happens when one input changes. Then ask the assistant to walk through the example with your new input. If you disagree, identify the exact check that would decide the result.
+
+## The 23 topics ahead
+
+We’ll work through five phases, starting with the language of security proofs and ending with the protocols that ZK applications encounter in practice.
+
+1. **How cryptographers reason (01–05).** Complexity and NP relations, probability, security games and reductions, hardness assumptions, and idealized models.
+2. **Symmetric primitives (06–08).** Hash functions, pseudorandom generators and functions, message authentication, key derivation, and authenticated encryption.
+3. **Public-key cryptography (09–15).** Key exchange and ElGamal, RSA, signatures, elliptic curves, pairings, curve cycles and hash-to-curve, and BLS aggregation.
+4. **Commitments and data structures (16–18).** Commitment schemes, advanced Merkle trees, and accumulators. If a tree contains 2, 6, 9 and 14, how would you prove that 7 is missing? What would you need to know about how the tree was built?
+5. **Beyond a single party (19–23).** Secret sharing and secure computation, oblivious transfer and garbled circuits, post-quantum cryptography, real-world protocols such as TLS and digital passports, and safe implementation.
+
+## Reading your first proof system
+
+When you see $\\mathrm{Verify}(x, \\pi) = 1$ in a paper, read it as “the verifier accepted proof $\\pi$ for public statement $x$.” Now try to write that statement in plain English. Which inputs stay private? Who chooses the public values? Could a false claim still pass?
+
+In the next lesson, **Complexity & NP Relations**, we’ll turn the age check into a precise relationship between a public statement and a private witness.
+
+<KeyTakeaways>
+
+- A green checkmark only carries the meaning of the checks the circuit enforces.
+- The birthday used for the age comparison must match the birthday covered by the issuer’s signature.
+- When reading a protocol, identify the statement, the private inputs and the assumptions that make the result trustworthy.
+
+</KeyTakeaways>

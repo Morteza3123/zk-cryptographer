@@ -1,5 +1,6 @@
 ---
-import { getCollection } from "astro:content";
+import YouTubeEmbed from "../../../components/YouTubeEmbed.astro";
+import { getCollection, getEntry } from "astro:content";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import { lessonManifest } from "../../../content/site-data/learn";
 
@@ -9,6 +10,7 @@ export async function getStaticPaths() {
 }
 
 const { track } = Astro.props;
+const intro = track.id === "cryptography" ? await getEntry("lessons", "introduction") : undefined;
 const modules = lessonManifest[track.id] ?? [];
 const hasContent = modules.some((m) => m.items.some((i) => i.slug));
 ---
@@ -28,6 +30,11 @@ const hasContent = modules.some((m) => m.items.some((i) => i.slug));
         <p style="color:var(--muted); margin-top:12px; font-size:15px; line-height:1.6;">{track.data.description}</p>
       </div>
 
+      {intro?.data.youtubeHref && (
+        <div style="margin-bottom:28px;">
+          <YouTubeEmbed duration={intro.data.duration} href={intro.data.youtubeHref} />
+        </div>
+      )}
       {hasContent ? (
         modules.map((mod) => (
           <div style="margin-bottom:28px;">

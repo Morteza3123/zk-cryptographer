@@ -1,0 +1,42 @@
+<fieldset class="age-check">
+  <legend>Try the age check</legend>
+  <p>On 1 January 2026, the app requires an age of at least 18. The issuer’s signature is valid. Which date should the app compare?</p>
+  <input type="radio" name="age-source" id="typed-date" checked />
+  <label for="typed-date">Typed date <strong>1 January 2000</strong></label>
+  <input type="radio" name="age-source" id="signed-date" />
+  <label for="signed-date">Signed date <strong>1 January 2010</strong></label>
+  <div aria-live="polite">
+    <div class="typed"><strong>Pass · age 26</strong> The app accepts the typed date, even though the issuer signed a different one.</div>
+    <div class="signed"><strong>Fail · age 16</strong> The signature still checks out. The birthday it covers falls short of the age requirement.</div>
+  </div>
+</fieldset>
+<style>
+  .age-check {
+    min-width: 0;
+    margin: 1.5rem 0;
+    padding: 1rem 1.25rem 1.25rem;
+    border: 1px solid var(--line, #364456);
+    border-radius: 12px;
+  }
+  legend { padding: 0 .45rem; font-weight: 600; }
+  label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    justify-content: space-between;
+    cursor: pointer;
+    padding: .7rem .85rem .7rem 2.4rem;
+    margin-bottom: .6rem;
+    border: 1px solid var(--line, #364456);
+    border-radius: 8px;
+    font-size: .9rem;
+    line-height: 1.5;
+  }
+  input { position: absolute; margin: 1rem 0 0 .85rem; accent-color: #52b7ff; }
+  input:checked + label { border-color: #52b7ff; background: #52b7ff12; }
+  input:focus-visible + label { outline: 2px solid currentColor; outline-offset: 3px; }
+  [aria-live] { margin-top: 1rem; line-height: 1.6; font-size: .94rem; }
+  [aria-live] strong { display: block; color: #85e7af; }
+  .signed strong { color: #ff998b; }
+  #typed-date:checked ~ div .signed, #signed-date:checked ~ div .typed { display: none; }
+</style>

@@ -11,7 +11,7 @@ export const learnHero = {
   sub: "Four tracks, in order, each building on the last — from the math underneath ZK to shipping proof systems in production.",
   stats: [
     { num: "4", label: "Tracks" },
-    { num: "71", label: "Lessons" },
+    { num: "82", label: "Lessons" },
     { num: "0 → Prod", label: "Outcome" },
   ],
 };
@@ -170,7 +170,14 @@ export const lessonManifest: Record<string, LessonModule[]> = {
       ],
     },
   ],
-  cryptography: [],
+  cryptography: [
+    {
+      module: "Getting started",
+      items: [
+        { num: "00", title: "Cryptography for Zero Knowledge — Introduction", duration: "5:31", slug: "introduction" },
+      ],
+    },
+  ],
   fundamentals: [],
   "zk-development": [],
 };
