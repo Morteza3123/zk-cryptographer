@@ -1,0 +1,23 @@
+---
+const values = [2, 6, 9, 14];
+---
+<svg viewBox="0 0 408 264" role="img" aria-label="In a sorted tree, values 6 and 9 occupy adjacent positions two and three. The two blue paths meet at the trusted root. Seven falls between those values." font-family="system-ui,sans-serif" font-size="15" text-anchor="middle" fill="#e9eef5">
+  <g fill="none" stroke-width="2.5">
+    <path d="M104 102L54 162M304 102L354 162" stroke="#516781"/>
+    <path d="M154 162L104 102 204 29 304 102 254 162" stroke="#50bdff"/>
+  </g>
+  <rect x="133" y="7" width="142" height="43" rx="9" fill="#102b26" stroke="#5ddc8a"/>
+  <text x="204" y="34" fill="#80edaa" font-weight="700">Trusted root</text>
+  {[104,304].map(x => <g><rect x={x-43} y="78" width="86" height="38" rx="8" fill="#121c2c" stroke="#50bdff"/><text x={x} y="103">{x === 104 ? "H(2, 6)" : "H(9, 14)"}</text></g>)}
+  {values.map((v,i) => {
+    const x = 54 + 100*i;
+    const active = i === 1 || i === 2;
+    return <g>
+      <circle cx={x} cy="170" r="23" fill={active ? "#113651" : "#121c2c"} stroke={active ? "#50bdff" : "#516781"} stroke-width="2"/>
+      <text x={x} y="177" font-size="20" font-weight="700">{v}</text>
+      <text x={x} y="215" fill="#b4c6de">Slot {i+1}</text>
+    </g>
+  })}
+  <path d="M154 222V229H254V222" stroke="#ffce76" fill="none" stroke-width="2"/>
+  <text x="204" y="254" font-size="18" font-weight="700" fill="#ffce76">6 &lt; 7 &lt; 9</text>
+</svg>

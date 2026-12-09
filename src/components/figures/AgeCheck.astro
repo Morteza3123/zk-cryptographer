@@ -1,3 +1,6 @@
+---
+import BirthdayFlow from "./BirthdayFlow.astro";
+---
 <fieldset class="age-check">
   <legend>Try the age check</legend>
   <p>On 1 January 2026, the app requires an age of at least 18. The issuer’s signature is valid. Which date should the app compare?</p>
@@ -5,6 +8,7 @@
   <label for="typed-date">Typed date <strong>1 January 2000</strong></label>
   <input type="radio" name="age-source" id="signed-date" />
   <label for="signed-date">Signed date <strong>1 January 2010</strong></label>
+  <div class="flow"><BirthdayFlow /></div>
   <div aria-live="polite">
     <div class="typed"><strong>Pass · age 26</strong> The app accepts the typed date, even though the issuer signed a different one.</div>
     <div class="signed"><strong>Fail · age 16</strong> The signature still checks out. The birthday it covers falls short of the age requirement.</div>
@@ -38,5 +42,12 @@
   [aria-live] { margin-top: 1rem; line-height: 1.6; font-size: .94rem; }
   [aria-live] strong { display: block; color: #85e7af; }
   .signed strong { color: #ff998b; }
+  .flow { margin: 1.25rem auto; max-width: 490px; }
+  #signed-date:checked ~ .flow {
+    --typed-path: none;
+    --signed-path: inline;
+    --typed-opacity: .45;
+    --age-color: #ff998b;
+  }
   #typed-date:checked ~ div .signed, #signed-date:checked ~ div .typed { display: none; }
 </style>

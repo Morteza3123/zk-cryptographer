@@ -1,0 +1,23 @@
+<svg viewBox="0 0 416 233" role="img" aria-label="The public issuer key and cutoff go to both the prover and verifier. The private birthday and signature stay with the prover. Only the proof travels from the prover to the verifier." font-family="system-ui,sans-serif" font-size="15" fill="#e9eef5" text-anchor="middle">
+  <defs>
+    <marker id="witness-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#8fdcff"/></marker>
+  </defs>
+  <rect x="57" y="4" width="302" height="58" rx="10" stroke="#50bdff" fill="#102338"/>
+  <text x="208" y="27" fill="#8fdcff" font-weight="700">Public statement x</text>
+  <text x="208" y="49">Issuer’s public key + cutoff date</text>
+  <path d="M82 62V93" stroke="#8fdcff" stroke-width="2.3" marker-end="url(#witness-arrow)"/>
+  <path d="M334 62V93" stroke="#8fdcff" stroke-width="2.3" marker-end="url(#witness-arrow)"/>
+  <path d="M164 119H250" stroke="#8fdcff" stroke-width="2.3" marker-end="url(#witness-arrow)"/>
+  <text x="208" y="108" fill="#8fdcff">Proof π</text>
+  <g stroke="#516781" fill="#121c2c">
+    <rect x="4" y="96" width="156" height="46" rx="9"/>
+    <rect x="256" y="96" width="156" height="46" rx="9"/>
+  </g>
+  <text x="82" y="125" font-weight="700">Prover</text><text x="334" y="125" font-weight="700">Verifier</text>
+  <path d="M82 175V145" stroke="#8fdcff" stroke-width="2.3" marker-end="url(#witness-arrow)"/>
+  <rect x="4" y="175" width="195" height="55" rx="9" fill="#251e35" stroke="#c9a1f7"/>
+  <text x="101" y="197" font-weight="700" fill="#dab8ff">Private witness w</text>
+  <text x="101" y="218">Birthday + signature</text>
+  <path d="M334 142V174" stroke="#8fdcff" stroke-width="2.3" marker-end="url(#witness-arrow)"/>
+  <text x="334" y="201" fill="#80edaa" font-weight="700">Accept or reject</text>
+</svg>

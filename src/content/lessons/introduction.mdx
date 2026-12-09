@@ -4,7 +4,7 @@ module: "Getting started"
 lessonNumber: "00"
 title: "Cryptography for Zero Knowledge — Introduction"
 duration: "5:31"
-description: "Your phone shows a green checkmark beside “I’m over 18.” What did the verifier actually learn? Follow one age check from a typed birthday to a signed credential, then explore the 23 topics in this track."
+description: "Your phone shows a green checkmark beside “I’m at least 18.” What did the verifier actually learn? Follow one age check from a typed birthday to a signed credential, then explore the 23 topics in this track."
 order: 0
 youtubeHref: "https://www.youtube.com/watch?v=ly-_dPxYpA8"
 prevTitle: "Coding Theory & Reed–Solomon Codes"
@@ -12,6 +12,11 @@ prevHref: "/learn/math/reed-solomon-coding-theory"
 nextTitle: "Complexity & NP Relations"
 ---
 
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import CommitCoinFigure from "../../components/figures/CommitCoinFigure.astro";
+import SortedMerkleFigure from "../../components/figures/SortedMerkleFigure.astro";
+import PrivateWitnessFigure from "../../components/figures/PrivateWitnessFigure.astro";
 import AgeCheck from "../../components/figures/AgeCheck.astro";
 import KeyTakeaways from "../../components/KeyTakeaways.astro";
 
@@ -27,6 +32,18 @@ There’s a small but important detail in that sentence. Does the age check use 
 
 <AgeCheck />
 
+<MathBox label="The birthday cutoff">
+
+<div slot="formula">
+
+$$2026 - 18 = 2008$$
+
+</div>
+
+On 1 January 2026, anyone born on or before **1 January 2008** is at least 18. Call this cutoff $c$ and the birth date $d$. The test is $d \leq c$. Someone born on 2 January 2008 is still 17, which is why the comparison needs the full date.
+
+</MathBox>
+
 When the two checks use separate inputs, someone can present a valid credential and supply a different birthday for the comparison. A circuit can rule this out by feeding the signed date into both checks or by explicitly enforcing equality between the dates.
 
 Even then, the precise claim matters. A passing proof says the signed date meets the age requirement. If the app also needs to establish that the credential belongs to the person presenting it, the protocol must check that connection too.
@@ -35,10 +52,47 @@ Even then, the precise claim matters. A passing proof says the signed date meets
 
 In [Math for Zero Knowledge](/learn/math), we built up the tools to describe computations, from finite fields and polynomials to elliptic curves and pairings. Cryptography gives us a way to ask what someone could convince a verifier to accept, even if they choose their inputs strategically.
 
-You can see this distinction in two examples from the math series.
+### Can Alice change her choice?
 
-- **[Commitments](/learn/math/commitment-schemes).** Alice sends a commitment to her choice. What prevents her from opening it as a different choice later? That guarantee is called **binding**.
-- **[Merkle trees](/learn/math/merkle-trees-vector-commitments).** Bob recomputes a root from a leaf and a path. If the prover also gets to pick the root, how does Bob know the leaf belongs to the collection he cares about? He needs a root he trusts.
+Imagine Alice and Bob are about to flip a coin. Alice wants to pick heads or tails before the toss and keep her choice secret until afterward. She picks heads, samples a fresh random value $r$, and sends Bob a [commitment](/learn/math/commitment-schemes).
+
+<Figure caption="Fig. 1 — Bob keeps the original commitment through the toss. When Alice reveals her choice, he can check it against the value he saved.">
+  <CommitCoinFigure />
+</Figure>
+
+<MathBox label="One choice, two guarantees">
+
+<div slot="formula">
+
+$$C = \mathrm{Commit}(m,r)$$
+
+</div>
+
+Here $m$ is Alice’s choice. **Hiding** keeps Bob from learning it from $C$ alone. **Binding** makes it infeasible for Alice to find two valid openings of the same $C$ with different choices. If she announces tails, Bob checks whether $\mathrm{Commit}(\text{tails},r')$ equals the original $C$.
+
+</MathBox>
+
+### How do you prove that 7 is missing?
+
+Start with a [Merkle tree](/learn/math/merkle-trees-vector-commitments) containing four values in increasing order. A path from 6 to the root proves that 6 is present. Can that path alone tell you whether 7 appears somewhere else?
+
+<Figure caption="Fig. 2 — Follow the blue paths from slots 2 and 3. Both reach the same trusted root. The gold bracket marks the gap where 7 would have to appear.">
+  <SortedMerkleFigure />
+</Figure>
+
+<MathBox label="Two neighbors prove a gap">
+
+<div slot="formula">
+
+$$v_2 = 6 < 7 < 9 = v_3$$
+
+</div>
+
+The verifier checks both values and their positions against an independently trusted root. Slots 2 and 3 are consecutive. If the committed list is known to be sorted, there is no position left for 7.
+
+</MathBox>
+
+The diagram uses $H(a,b)$ for the hash of an ordered pair. Hashing alone does not establish that the list is sorted. For example, the unsorted list **[7, 6, 9, 14]** has the same two middle values and still contains 7. The protocol must enforce the ordering or obtain that guarantee from a trusted source.
 
 You can build a working Circom demo before you know how to answer every one of these questions. They become essential when you need to explain exactly what your application guarantees.
 
@@ -55,12 +109,44 @@ We’ll work through five phases, starting with the language of security proofs 
 1. **How cryptographers reason (01–05).** Complexity and NP relations, probability, security games and reductions, hardness assumptions, and idealized models.
 2. **Symmetric primitives (06–08).** Hash functions, pseudorandom generators and functions, message authentication, key derivation, and authenticated encryption.
 3. **Public-key cryptography (09–15).** Key exchange and ElGamal, RSA, signatures, elliptic curves, pairings, curve cycles and hash-to-curve, and BLS aggregation.
-4. **Commitments and data structures (16–18).** Commitment schemes, advanced Merkle trees, and accumulators. If a tree contains 2, 6, 9 and 14, how would you prove that 7 is missing? What would you need to know about how the tree was built?
+4. **Commitments and data structures (16–18).** Commitment schemes, advanced Merkle trees, and accumulators.
 5. **Beyond a single party (19–23).** Secret sharing and secure computation, oblivious transfer and garbled circuits, post-quantum cryptography, real-world protocols such as TLS and digital passports, and safe implementation.
 
 ## Reading your first proof system
 
-When you see $\\mathrm{Verify}(x, \\pi) = 1$ in a paper, read it as “the verifier accepted proof $\\pi$ for public statement $x$.” Now try to write that statement in plain English. Which inputs stay private? Who chooses the public values? Could a false claim still pass?
+Return to the phone. For this simplified example, the issuer signs the birthday directly. The verifier already knows the issuer’s public key $pk$ and the cutoff $c$. The phone holds the birthday $d$ and the signature $\sigma$.
+
+<Figure caption="Fig. 3 — The prover and verifier agree on the public inputs. The phone uses the private witness to create the proof and sends only the proof to the verifier.">
+  <PrivateWitnessFigure />
+</Figure>
+
+<MathBox label="What the phone proves">
+
+<div slot="formula">
+
+$$x=(pk,c), \quad w=(d,\sigma)$$
+
+$$R(x,w)=1 \iff \begin{aligned}&\mathrm{SigVerify}(pk,d,\sigma)=1\\[-2pt]&\land\ d\leq c\end{aligned}$$
+
+</div>
+
+Read $\land$ as “and.” The signature must be valid **and** the age comparison must pass. Look for $d$ in both lines. That repeated letter is the connection you changed in the interactive example.
+
+</MathBox>
+
+<MathBox label="What the verifier checks">
+
+<div slot="formula">
+
+$$\mathrm{Verify}(x,\pi)=1$$
+
+</div>
+
+The verifier accepts the proof $\pi$ for the public statement $x$. Under the proof system’s soundness guarantee, a prover cannot feasibly convince the verifier of a false statement. Zero knowledge keeps the witness private beyond what the statement itself reveals.
+
+</MathBox>
+
+Try the boundary case. If the issuer signed **1 January 2008**, would the proof pass on 1 January 2026? Yes. The comparison includes equality, so someone who turns 18 today qualifies.
 
 In the next lesson, **Complexity & NP Relations**, we’ll turn the age check into a precise relationship between a public statement and a private witness.
 

@@ -1,0 +1,22 @@
+<svg viewBox="0 0 408 203" role="img" aria-label="Alice commits to heads with private randomness r. Bob keeps C. Later he checks that heads and r reproduce C." font-family="system-ui,sans-serif" font-size="15" text-anchor="middle" fill="#e9eef5">
+  <defs>
+    <marker id="coin-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#8fdcff"/></marker>
+  </defs>
+  <g font-weight="700"><text x="69" y="19">Alice</text><text x="339" y="19">Bob</text></g>
+  <path d="M4 108H404" stroke="#435268" stroke-dasharray="4 5"/>
+  <g fill="#121c2c" stroke="#425873">
+    <rect x="3" y="34" width="132" height="60" rx="9"/>
+    <rect x="273" y="34" width="132" height="60" rx="9"/>
+    <rect x="3" y="124" width="132" height="60" rx="9"/>
+    <rect x="273" y="124" width="132" height="60" rx="9" stroke="#5ddc8a"/>
+  </g>
+  <text x="69" y="58" fill="#ffce76">Heads + r</text><text x="69" y="80">Private</text>
+  <text x="339" y="58">Saves C</text><text x="339" y="80" fill="#a9bace">Choice hidden</text>
+  <text x="69" y="148">Reveals</text><text x="69" y="171" fill="#ffce76">Heads + r</text>
+  <text x="339" y="148">Recomputes C</text><text x="339" y="171" fill="#5ddc8a" font-weight="700">Match ✓</text>
+  <path d="M142 67H265" stroke="#8fdcff" stroke-width="2" marker-end="url(#coin-arrow)"/>
+  <path d="M142 157H265" stroke="#8fdcff" stroke-width="2" marker-end="url(#coin-arrow)"/>
+  <g fill="#8fdcff"><text x="204" y="48">1 · Commit</text><text x="204" y="89" font-style="italic">C</text>
+  <text x="204" y="139">2 · Open</text><text x="204" y="180">Heads, r</text></g>
+  <path d="M339 94V120" stroke="#8fdcff" stroke-width="2" marker-end="url(#coin-arrow)"/>
+</svg>
