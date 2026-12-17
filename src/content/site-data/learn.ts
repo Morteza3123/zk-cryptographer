@@ -177,6 +177,12 @@ export const lessonManifest: Record<string, LessonModule[]> = {
         { num: "00", title: "Cryptography for Zero Knowledge — Introduction", duration: "5:31", slug: "introduction" },
       ],
     },
+    {
+      module: "How cryptographers reason",
+      items: [
+        { num: "01", title: "Complexity & NP Relations", duration: "13:53", slug: "complexity-and-np-relations" },
+      ],
+    },
   ],
   fundamentals: [],
   "zk-development": [],

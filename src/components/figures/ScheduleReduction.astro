@@ -1,0 +1,40 @@
+---
+const examples = [
+  { exam: "A", slot: 1, color: "#77ccff" },
+  { exam: "B", slot: 2, color: "#ffcf70" },
+  { exam: "C", slot: 3, color: "#d3a9ff" },
+  { exam: "D", slot: 3, color: "#d3a9ff" },
+  { exam: "E", slot: 1, color: "#77ccff" },
+];
+---
+<svg viewBox="0 0 420 252" role="img" aria-label="Reduce three-slot scheduling to three-coloring. Each exam becomes a vertex and each conflict an edge. Slots 1, 2 and 3 correspond to blue, gold and purple. The answers agree." font-family="system-ui,sans-serif" text-anchor="middle" fill="#e9eef5">
+  <g stroke-width="1.6">
+    <rect x="3" y="6" width="172" height="74" rx="9" stroke="#52b7ff" fill="#102338"/>
+    <rect x="245" y="6" width="172" height="74" rx="9" stroke="#c9a1f7" fill="#251e35"/>
+    <path d="M183 43H233" stroke="#ffcf70" stroke-width="3"/>
+    <path d="M226 36L238 43L226 50Z" fill="#ffcf70"/>
+  </g>
+  <g font-size="17" font-weight="650">
+    <text x="89" y="34" fill="#8fdcff">Three slots?</text>
+    <text x="331" y="34" fill="#dab8ff">Three colors?</text>
+  </g>
+  <g font-size="14">
+    <text x="89" y="60">5 exams · 7 conflicts</text>
+    <text x="331" y="60">5 vertices · 7 edges</text>
+  </g>
+  <g text-anchor="start" font-size="16" fill="#b9c9de">
+    <text x="9" y="122">Exam</text>
+    <text x="9" y="166">Slot</text>
+    <text x="9" y="224">Color</text>
+  </g>
+  {examples.map(({exam,slot,color}, i) => (
+    <g transform={`translate(${103 + i*70} 0)`} font-size="18" font-weight="600">
+      <text y="122">{exam}</text>
+      <rect x="-21" y="141" width="42" height="35" rx="6" stroke="#687e99" fill="#121c2c"/>
+      <text y="165">{slot}</text>
+      <path d="M0 176V198" stroke={color} stroke-width="2"/>
+      <circle cy="218" r="20" fill={color}/>
+      <text y="224" fill="#0c1421">{slot}</text>
+    </g>
+  ))}
+</svg>

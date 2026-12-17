@@ -1,0 +1,104 @@
+---
+const exams = [
+  { id: "A", x: 189, y: 33, slot: 1 },
+  { id: "B", x: 189, y: 179, slot: 2 },
+  { id: "C", x: 335, y: 106, slot: 3 },
+  { id: "D", x: 43, y: 106, slot: 3 },
+  { id: "E", x: 335, y: 232, slot: 1 },
+];
+const edges = ["AB", "AC", "BC", "AD", "BD", "BE", "CE", "CD"];
+const positions = Object.fromEntries(exams.map(exam => [exam.id, exam]));
+---
+<form class="schedule" data-exam-schedule aria-label="Three-slot scheduling puzzle">
+  <svg viewBox="0 0 378 266" role="img" aria-label="Exam conflicts AB, AC, BC, AD, BD, BE and CE. Each circle shows the exam and its slot. The optional dashed edge joins C and D.">
+    {edges.map(pair => {
+      const a = positions[pair[0]], b = positions[pair[1]];
+      return <line data-edge={pair} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+        stroke-dasharray={pair === "CD" ? "7 6" : undefined} display={pair === "CD" ? "none" : undefined} />;
+    })}
+    {exams.map(({id,x,y,slot}) => (
+      <g transform={`translate(${x} ${y})`} data-node={id} data-slot={slot}>
+        <circle r="29" />
+        <text y="6" text-anchor="middle">{id}·<tspan>{slot}</tspan></text>
+      </g>
+    ))}
+  </svg>
+  <fieldset>
+    <legend>Choose a slot for each exam</legend>
+    <div class="slots">
+      {exams.map(({id,slot}) => (
+        <label>{id}
+          <select aria-label={`Slot for exam ${id}`} name={id}>
+            {[1,2,3].map(n => <option value={n} selected={n === slot}>{n}</option>)}
+          </select>
+        </label>
+      ))}
+    </div>
+    <div class="actions">
+      <label><input type="checkbox" name="extra" /> Add conflict C–D</label>
+      <button type="reset">Reset</button>
+    </div>
+  </fieldset>
+  <output aria-live="polite">Valid schedule. All seven conflicts are clear.</output>
+</form>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>("[data-exam-schedule]").forEach(form => {
+    const edges = form.querySelectorAll<SVGLineElement>("[data-edge]");
+    const nodes = form.querySelectorAll<SVGGElement>("[data-node]");
+    const output = form.querySelector("output")!;
+    function check() {
+      const slots = new FormData(form);
+      const extra = slots.has("extra");
+      const clashes: string[] = [];
+      for (const node of nodes) {
+        const slot = String(slots.get(node.dataset.node!));
+        node.dataset.slot = slot;
+        node.querySelector("tspan")!.textContent = slot;
+      }
+      for (const edge of edges) {
+        const [a,b] = edge.dataset.edge!;
+        const active = edge.dataset.edge !== "CD" || extra;
+        edge.setAttribute("display", active ? "inline" : "none");
+        const clash = active && slots.get(a) === slots.get(b);
+        edge.classList.toggle("clash", clash);
+        if (clash) clashes.push(a + "–" + b);
+      }
+      output.classList.toggle("invalid", clashes.length > 0);
+      output.value = clashes.length
+        ? "Same slot: " + clashes.join(", ") + ". " + (extra
+          ? "A, B, C and D now need four different slots."
+          : "This schedule fails. Try moving an exam.")
+        : "Valid schedule. All seven conflicts are clear.";
+    }
+    form.addEventListener("change", check);
+    form.addEventListener("reset", () => requestAnimationFrame(check));
+    check();
+  });
+</script>
+
+<style>
+  .schedule { max-width: 470px; margin: auto; }
+  svg { display: block; width: 100%; max-width: 400px; margin: 0 auto 1rem; }
+  line { stroke: #7286a2; stroke-width: 2.5; }
+  line.clash { stroke: #ff998b; stroke-width: 5; }
+  [data-slot="1"] { color: #77ccff; fill: #102c44; }
+  [data-slot="2"] { color: #ffcf70; fill: #352a14; }
+  [data-slot="3"] { color: #d3a9ff; fill: #2b2041; }
+  circle { stroke: currentColor; stroke-width: 2.5; }
+  text { fill: currentColor; font: bold 19px system-ui, sans-serif; }
+  fieldset { border: 0; min-width: 0; margin: 0; padding: 0; font-size: .9rem; }
+  legend { color: var(--text); font-weight: 600; margin-bottom: .6rem; }
+  .slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; }
+  .slots label { text-align: center; color: var(--muted); }
+  select, button { color: var(--text); background: var(--card); cursor: pointer; font: inherit;
+    border: 1px solid var(--card-border); border-radius: 7px; min-height: 40px; }
+  select { display: block; width: 100%; text-align: center; color-scheme: dark; }
+  button { padding: .3rem .85rem; }
+  .actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between;
+    gap: .5rem; margin: .85rem 0; }
+  .actions label { cursor: pointer; display: flex; align-items: center; gap: .5rem; }
+  input { accent-color: #52b7ff; width: 1rem; height: 1rem; }
+  output { display: block; color: #85e7af; font-size: .9rem; line-height: 1.5; }
+  output.invalid { color: #ff998b; }
+</style>

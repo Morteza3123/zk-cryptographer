@@ -1,0 +1,222 @@
+---
+track: cryptography
+module: "How cryptographers reason"
+lessonNumber: "01"
+title: "Complexity & NP Relations"
+duration: "13:53"
+description: "A 16-year-old gets a green checkmark on an 18+ app. Did the proof system break? Solve a scheduling puzzle, explore P versus NP, and find the one letter that changes what the app proves."
+order: 1
+youtubeHref: "https://youtu.be/uNUQA_DPaFI"
+prevTitle: "Cryptography for Zero Knowledge — Introduction"
+prevHref: "/learn/cryptography/introduction"
+nextTitle: "Probability for Cryptography"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import ExamSchedule from "../../components/figures/ExamSchedule.astro";
+import GrowthComparison from "../../components/figures/GrowthComparison.astro";
+import ScheduleReduction from "../../components/figures/ScheduleReduction.astro";
+import AgeCheck from "../../components/figures/AgeCheck.astro";
+import PrivateWitnessFigure from "../../components/figures/PrivateWitnessFigure.astro";
+
+In the [introduction](/learn/cryptography/introduction), I typed my older cousin’s birthday into an app. The verifier accepted the proof. I was still sixteen.
+
+Before we blame the proof system, try writing down the question the app answered. Was it “Am I at least eighteen?” or “Is there a date I can type that passes the age check?” The difference fits into a single letter. Let’s see why, starting with a puzzle.
+
+## Five exams, three time slots
+
+You have five exams, A through E, and three time slots. Two exams can share a slot unless a student needs to take both. In the graph below, a line between two exams means they share a student.
+
+A, B and C form a triangle, so they need three different slots. Give them slots 1, 2 and 3. D conflicts with A and B, which leaves slot 3. Can E share a slot with A?
+
+<Figure caption="Fig. 1 — The number beside each exam is its slot. Move E to slot 2, then reset and add the C–D conflict. Can you repair both failures?">
+  <ExamSchedule />
+</Figure>
+
+**Moving E changes the schedule.** B and E collide in slot 2. Move E back to slot 1 and the schedule works again.
+
+**Adding C–D changes the problem.** Now every pair among A, B, C and D conflicts. Those four exams need four distinct slots. No amount of shuffling can fit them into three.
+
+Keep these two failures in mind. One bad answer tells us something about that answer. The four mutually conflicting exams tell us something about every possible answer.
+
+## Finding a solution and checking one
+
+Imagine the timetable grows to 30 exams. With three choices per exam, a search that tries every assignment has this many candidates.
+
+<MathBox label="The search space">
+
+<div slot="formula">
+
+$$3^{30}=205{,}891{,}132{,}094{,}649$$
+
+</div>
+
+That’s over 200 trillion assignments. Counting them tells us how much work an exhaustive search could do. A clever algorithm might skip most of them.
+
+</MathBox>
+
+Now someone hands you a completed timetable. Check that each exam has exactly one allowed slot. Then walk down the conflict list and compare the two slots on each line. You can stop as soon as one pair matches.
+
+For $N$ exams and $M$ conflicts, a checker with direct access to each slot needs $O(N+M)$ operations. Each pair can appear at most once in a simple conflict graph, so even the densest graph has only $N(N-1)/2$ edges.
+
+## What counts as efficient?
+
+Let $n$ be the length of the input in bits. Compare two algorithms that take $n^2$ and $2^n$ steps. What happens when we double the input length?
+
+<Figure caption="Fig. 2 — Doubling the input from 10 to 20 bits multiplies the quadratic work by four. The exponential work grows by a factor of 1,024.">
+  <GrowthComparison />
+</Figure>
+
+<MathBox label="Polynomial time">
+
+<div slot="formula">
+
+$$T(n)=O(n^k)$$
+
+</div>
+
+The exponent $k$ must be a fixed constant, independent of the input length. Even $n^{100}$ is polynomial, though it would be impractical for most inputs.
+
+</MathBox>
+
+## P, NP and the open question
+
+“Can we fit all the exams into three slots?” is a **decision problem**. The output is yes or no.
+
+**P** contains decision problems we can solve in polynomial time. Try the two-slot version. Pick an exam, give it slot 1, and give every neighbor slot 2. Continue alternating as you follow the edges. If an edge ever forces its endpoints into the same slot, that component is impossible to schedule. Otherwise, repeat in each unvisited component. You can decide the answer with one traversal of the graph.
+
+**NP** contains decision problems where every yes instance has a certificate of polynomial length that a polynomial-time checker accepts. For a no instance, no certificate can pass. In our three-slot problem, a completed timetable is the certificate.
+
+<MathBox label="What we know and what remains open">
+
+<div slot="formula">
+
+$$\mathrm{P}\subseteq\mathrm{NP}$$
+
+$$\mathrm{P}\stackrel{?}{=}\mathrm{NP}$$
+
+</div>
+
+If you can decide a problem efficiently, you can ignore the certificate and run the decision algorithm. That explains the inclusion. The open question is whether every problem with efficiently checkable certificates also has an efficient decision algorithm.
+
+</MathBox>
+
+NP stands for *nondeterministic polynomial time*. The two-slot example belongs to both classes.
+
+## Statement, witness and relation
+
+Reset the puzzle. The public input $x$ describes the five exams and their conflicts. The rule of three slots is fixed. The witness $w$ lists one slot per exam in the order A, B, C, D, E. The relation $R$ runs the checker on that pair.
+
+<MathBox label="Same input, different witnesses">
+
+<div slot="formula">
+
+$$\begin{aligned}w_1&=(1,2,3,3,1)\\w_2&=(1,2,3,3,2)\end{aligned}$$
+
+$$R(x,w_1)=1,\quad R(x,w_2)=0$$
+
+</div>
+
+The last number changes E’s slot. The checker rejects $w_2$ because B and E collide. The original witness $w_1$ still proves that the answer is yes.
+
+</MathBox>
+
+An **NP relation** has a polynomial-time checker and a polynomial bound on accepting witness length, $|w|\leq p(|x|)$ for some fixed polynomial $p$. All the public inputs that have an accepting witness form the **language** of the relation.
+
+<MathBox label="Does any witness work?">
+
+<div slot="formula">
+
+$$L_R=\{x\mid \exists w,\ R(x,w)=1\}$$
+
+</div>
+
+Read $\exists$ as “there exists.” The statement $x\in L_R$ says that at least one valid schedule exists. Checking a particular schedule answers the narrower question $R(x,w)=1$.
+
+</MathBox>
+
+## Which way does a reduction go?
+
+Suppose a friend gives you a program that answers any graph three-coloring question. It decides whether you can color the vertices using at most three colors so that adjacent vertices have different colors. Can you use it to solve the scheduling problem?
+
+Create one vertex per exam and one edge per conflict. Send the **uncolored graph** to the program. A schedule would give a coloring by replacing slots 1, 2 and 3 with blue, gold and purple. Conversely, replacing those colors with their slot numbers turns any valid coloring into a schedule.
+
+<Figure caption="Fig. 3 — The arrow points toward the solver you are given. The rows below show why the translation preserves the answer in both directions.">
+  <ScheduleReduction />
+</Figure>
+
+<MathBox label="Polynomial-time reduction">
+
+<div slot="formula">
+
+$$A\leq_p B$$
+
+$$x\in A\iff f(x)\in B$$
+
+</div>
+
+Here $A$ is three-slot scheduling and $B$ is three-coloring. We can build $f(x)$ in polynomial time. A solver for $B$ therefore lets us decide $A$ by translating the input and returning the solver’s answer.
+
+</MathBox>
+
+This direction matters in cryptography. To argue that breaking a guarantee would be difficult, we can ask whether a successful attacker would give us a way to solve a problem we already believe is hard.
+
+## Find the bug in the age check
+
+Today is 1 January 2026. The verifier knows the issuer’s public key $pk$ and the cutoff $c$, 1 January 2008. In this example the issuer signs the birthday $d$ directly. The phone holds that date, the signature $\sigma$, and a date $t$ typed by the user.
+
+<MathBox label="Which birthday does each line check?">
+
+<div slot="formula">
+
+$$x=(pk,c),\quad w=(d,\sigma,t)$$
+
+$$\begin{aligned}&\mathrm{SigVerify}(pk,d,\sigma)=1\\&\land\ t\leq c\end{aligned}$$
+
+</div>
+
+Both lines must pass. Before trying the switch below, predict the result if the issuer signed 1 January 2010 and the user typed 1 January 2000.
+
+</MathBox>
+
+<AgeCheck />
+
+The signature covers $d$. The comparison uses $t$. Nothing requires $d=t$. Both checks can pass for a sixteen-year-old because they refer to different birthdays.
+
+<MathBox label="Use the signed date twice">
+
+<div slot="formula">
+
+$$w=(d,\sigma)$$
+
+$$\begin{aligned}&\mathrm{SigVerify}(pk,d,\sigma)=1\\&\land\ d\leq c\end{aligned}$$
+
+</div>
+
+Replace $t$ with $d$ and remove the extra input. The signature still passes, but 1 January 2010 falls after the cutoff. This credential fails the corrected relation.
+
+</MathBox>
+
+## What does the verifier learn?
+
+The corrected statement says a valid signature exists on a qualifying birthday. Somewhere in the world, the issuer may have signed an adult’s birthday. Why should that alone let me into the app?
+
+A **proof of knowledge** adds the guarantee that the prover knows a valid witness. **Zero knowledge** concerns what the verifier learns. The proof can convince the verifier without revealing anything beyond what follows from the public statement. One protocol can provide both properties.
+
+<Figure caption="Fig. 4 — The prover uses the birthday and signature locally. The verifier checks the proof against the public key and cutoff.">
+  <PrivateWitnessFigure />
+</Figure>
+
+There’s still a question of identity. Someone could know a valid witness copied from a relative. If the application requires the credential to belong to the person presenting it, the protocol must enforce that link separately.
+
+<KeyTakeaways>
+
+- **What’s public?** Write down the input $x$ the verifier actually uses.
+- **What’s the witness?** Identify the information $w$ that makes a yes answer checkable.
+- **What does the relation check?** Trace each value through $R(x,w)$. Two checks can both pass while referring to different dates.
+
+</KeyTakeaways>
+
+In **Probability for Cryptography**, we’ll ask how small the chance of cheating must be before a cryptographer can call it negligible.
