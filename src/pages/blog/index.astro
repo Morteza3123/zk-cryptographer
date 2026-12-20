@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Hero from "../../components/Hero.astro";
-import BlogHeroDiagram from "../../components/BlogHeroDiagram.astro";
+import heroImage from "@/assets/heroes/blog.webp";
 import PostThumb from "../../components/PostThumb.astro";
 
 const posts = (await getCollection("posts", (p) => !p.data.draft)).sort(
@@ -20,12 +20,11 @@ const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   active="blog"
 >
   <Hero
+    image={heroImage}
     kicker="THE BLOG"
     heading="Notes from the proof side of cryptography."
     sub="Explainers, project write-ups, and field notes on zero-knowledge, the math underneath it, and what's shipping across the ecosystem."
-  >
-    <BlogHeroDiagram slot="diagram" />
-  </Hero>
+  />
 
   <section class="section" style="padding-top:0;">
     <div class="container">

@@ -2,13 +2,21 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Hero from "../../components/Hero.astro";
-import TrackStack from "../../components/TrackStack.astro";
+import heroImage from "@/assets/heroes/learn.webp";
 import HubCard from "../../components/HubCard.astro";
 import Stepper from "../../components/Stepper.astro";
-import { learnHero, trackStack, fitTogether, allTracks, trackOrder } from "../../content/site-data/learn";
+import { learnHero, fitTogether, allTracks, trackOrder } from "../../content/site-data/learn";
 
 const tracksById = Object.fromEntries((await getCollection("tracks")).map((t) => [t.id, t.data]));
 const orderedTracks = trackOrder.map((id) => ({ id, ...tracksById[id] }));
+
+// Clickable book covers in the hero illustration's original coordinates.
+const covers: Record<string, string> = {
+  math: "205,192 440,192 440,949 205,949",
+  cryptography: "440,192 665,192 665,958 440,958",
+  fundamentals: "665,192 882,192 898,962 665,962",
+  "zk-development": "883,247 1116,132 1272,797 1232,945 1036,974",
+};
 ---
 <BaseLayout
   title="Learning Hub"
@@ -16,12 +24,25 @@ const orderedTracks = trackOrder.map((id) => ({ id, ...tracksById[id] }));
   active="learn"
 >
   <Hero
+    image={heroImage}
     kicker={learnHero.kicker}
     heading={learnHero.heading}
     sub={learnHero.sub}
     stats={learnHero.stats}
   >
-    <TrackStack tracks={trackStack} slot="diagram" />
+    <svg
+      slot="links"
+      class="book-links"
+      viewBox={`0 0 ${heroImage.width} ${heroImage.height}`}
+      role="group"
+      aria-label="Learning tracks"
+    >
+      {orderedTracks.map((track) => (
+        <a href={`/learn/${track.id}`} aria-label={track.title}>
+          <polygon points={covers[track.id]} />
+        </a>
+      ))}
+    </svg>
   </Hero>
 
   <section class="section">
@@ -57,3 +78,22 @@ const orderedTracks = trackOrder.map((id) => ({ id, ...tracksById[id] }));
     </div>
   </section>
 </BaseLayout>
+
+<style>
+  .book-links {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: transparent;
+  }
+
+  .book-links a:hover,
+  .book-links a:focus-visible {
+    fill: var(--accent);
+    fill-opacity: 0.14;
+    stroke: var(--accent-light);
+    stroke-width: 6;
+    stroke-linejoin: round;
+  }
+</style>

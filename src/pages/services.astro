@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/Hero.astro";
-import ServicesHeroDiagram from "../components/ServicesHeroDiagram.astro";
+import heroImage from "@/assets/heroes/services.webp";
 import ServiceCard from "../components/ServiceCard.astro";
 import HubCard from "../components/HubCard.astro";
 import Stepper from "../components/Stepper.astro";
@@ -23,15 +23,14 @@ import {
   active="services"
 >
   <Hero
+    image={heroImage}
     kicker={servicesHero.kicker}
     heading={servicesHero.heading}
     sub={servicesHero.sub}
     primaryCta={{ label: "Start a project", href: "/services/apply" }}
     secondaryCta={{ label: "See how it works", href: "#how-it-works" }}
     stats={servicesHero.stats}
-  >
-    <ServicesHeroDiagram engagements={[engagementTypes[0], engagementTypes[1]]} slot="diagram" />
-  </Hero>
+  />
 
   <section class="section">
     <div class="container">

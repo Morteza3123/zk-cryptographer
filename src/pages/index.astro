@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/Hero.astro";
-import HomeHeroDiagram from "../components/HomeHeroDiagram.astro";
+import heroImage from "@/assets/heroes/home.webp";
 import PersonaCard from "../components/PersonaCard.astro";
 import ServiceCard from "../components/ServiceCard.astro";
 import { homeHero, valueProps, pillars, about, finalCta } from "../content/site-data/home";
@@ -11,15 +11,14 @@ import { homeHero, valueProps, pillars, about, finalCta } from "../content/site-
   description="Learn zero-knowledge proofs from the math up, get 1:1 coaching, or bring in hands-on ZK engineering — proof systems, circuits, and security review."
 >
   <Hero
+    image={heroImage}
     kicker={homeHero.kicker}
     heading={homeHero.heading}
     sub={homeHero.sub}
     primaryCta={{ label: "Explore the Learning Hub", href: "/learn" }}
     secondaryCta={{ label: "Book a coaching call", href: "/coaching" }}
     stats={homeHero.stats}
-  >
-    <HomeHeroDiagram slot="diagram" />
-  </Hero>
+  />
 
   <section class="section">
     <div class="container">

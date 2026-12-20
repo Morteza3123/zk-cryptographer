@@ -11,12 +11,6 @@ export const aboutHero = {
   ],
 };
 
-export const aboutHeroChips = [
-  { sym: "&#9679;", label: "6+ Years", sub: "ZK & BLOCKCHAIN ENGINEERING" },
-  { sym: "&#9670;", label: "Identity & Privacy", sub: "ZK SPECIALIZATION" },
-  { sym: "&#9632;", label: "Teaching & Coaching", sub: "ZK CRYPTOGRAPHER" },
-];
-
 export const aboutStory = {
   kicker: "BACKGROUND",
   title: "Why ZK Cryptographer exists",

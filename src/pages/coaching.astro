@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/Hero.astro";
-import CoachingHeroDiagram from "../components/CoachingHeroDiagram.astro";
+import heroImage from "@/assets/heroes/coaching.webp";
 import PersonaCard from "../components/PersonaCard.astro";
 import HubCard from "../components/HubCard.astro";
 import Stepper from "../components/Stepper.astro";
@@ -22,15 +22,14 @@ import {
   description="Personalized zero-knowledge coaching for engineers, founders, and researchers — math, proof systems, circuits, and a real shipped project."
 >
   <Hero
+    image={heroImage}
     kicker={coachingHero.kicker}
     heading={coachingHero.heading}
     sub={coachingHero.sub}
     primaryCta={{ label: "Apply for a coaching plan", href: "/coaching/apply" }}
     secondaryCta={{ label: "See how it works", href: "#how-it-works" }}
     stats={coachingHero.stats}
-  >
-    <CoachingHeroDiagram slot="diagram" />
-  </Hero>
+  />
 
   <section class="section">
     <div class="container">

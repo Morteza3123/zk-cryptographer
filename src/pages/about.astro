@@ -1,11 +1,10 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/Hero.astro";
-import AboutHeroDiagram from "../components/AboutHeroDiagram.astro";
+import heroImage from "@/assets/heroes/about.webp";
 import PersonaCard from "../components/PersonaCard.astro";
 import {
   aboutHero,
-  aboutHeroChips,
   aboutStory,
   aboutFocus,
   aboutFinalCta,
@@ -17,15 +16,14 @@ import {
   active="about"
 >
   <Hero
+    image={heroImage}
     kicker={aboutHero.kicker}
     heading={aboutHero.heading}
     sub={aboutHero.sub}
     primaryCta={{ label: "Book a coaching call", href: "/coaching" }}
     secondaryCta={{ label: "See services", href: "/services" }}
     stats={aboutHero.stats}
-  >
-    <AboutHeroDiagram chips={aboutHeroChips} slot="diagram" />
-  </Hero>
+  />
 
   <section class="section">
     <div class="container">

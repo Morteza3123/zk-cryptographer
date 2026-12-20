@@ -4,6 +4,7 @@ interface Stat {
   label: string;
 }
 interface Props {
+  image: ImageMetadata;
   kicker: string;
   heading: string;
   sub: string;
@@ -11,7 +12,7 @@ interface Props {
   secondaryCta?: { label: string; href: string };
   stats?: Stat[];
 }
-const { kicker, heading, sub, primaryCta, secondaryCta, stats } = Astro.props;
+const { image, kicker, heading, sub, primaryCta, secondaryCta, stats } = Astro.props;
 ---
 <div class="hero">
   <div class="hero-glow"></div>
@@ -39,8 +40,15 @@ const { kicker, heading, sub, primaryCta, secondaryCta, stats } = Astro.props;
         )}
       </div>
       <div class="hero-right">
-        <div class="hero-diagram">
-          <slot name="diagram" />
+        <div class="hero-art">
+          <img
+            src={image.src}
+            width={image.width}
+            height={image.height}
+            alt=""
+            fetchpriority="high"
+          />
+          <slot name="links" />
         </div>
       </div>
     </div>

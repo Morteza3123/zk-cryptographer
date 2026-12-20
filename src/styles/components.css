@@ -186,6 +186,7 @@
 
 .hero-right {
   flex: 1;
+  min-width: 0;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -216,18 +217,19 @@
   margin-bottom: 28px;
 }
 
-.hero-diagram {
+.hero-art {
+  position: relative;
   width: 100%;
   max-width: 460px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: var(--bg);
+  isolation: isolate;
 }
 
-.hero-diagram-svg {
+.hero-art img {
   width: 100%;
   height: auto;
-  display: block;
+  /* Blend the navy illustration backdrops into the page surface. */
+  mix-blend-mode: lighten;
 }
 
 @media (max-width: 1024px) {
@@ -235,7 +237,7 @@
   .hero-grid { gap: 36px; }
   .hero-h1 { font-size: 28px; max-width: 440px; }
   .hero-sub { font-size: 13.5px; max-width: 420px; }
-  .hero-diagram { max-width: 360px; }
+  .hero-art { max-width: 360px; }
 }
 
 @media (max-width: 768px) {
@@ -245,7 +247,7 @@
   }
   .hero-h1 { font-size: 23px; max-width: 100%; }
   .hero-sub { font-size: 13.5px; max-width: 100%; }
-  .hero-diagram { max-width: 300px; margin: 6px auto 4px; }
+  .hero-art { max-width: 300px; margin: 6px auto 4px; }
 }
 
 /* ---------- Hub card (track / focus-area / capability cards) ---------- */
