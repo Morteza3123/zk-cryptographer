@@ -1,0 +1,55 @@
+---
+const bits = 8;
+---
+<div class="bits" data-challenge-bits>
+  <div class="setting">
+    <label for="challenge-bits">Random bits (λ)</label>
+    <strong data-count>{bits}</strong>
+  </div>
+  <input id="challenge-bits" type="range" min="6" max="16" value={bits} />
+  <div class="digits" aria-hidden="true">
+    {Array.from({ length: 16 }, (_, i) =>
+      <span hidden={i >= bits}>{"00101010"[i]}</span>
+    )}
+  </div>
+  <div class="guess">Your fixed guess <b>42</b> in binary</div>
+  <output for="challenge-bits" aria-live="polite">
+    <b data-values>256</b> possible values
+    <span>Win chance <b data-chance>1 in 256</b></span>
+  </output>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-challenge-bits]").forEach(panel => {
+    const input = panel.querySelector("input")!;
+    const digits = panel.querySelectorAll<HTMLElement>(".digits span");
+    function update() {
+      const bits = input.valueAsNumber;
+      const count = (2 ** bits).toLocaleString("en-US");
+      const binary = (42).toString(2).padStart(bits, "0");
+      digits.forEach((digit, i) => {
+        digit.hidden = i >= bits;
+        digit.textContent = binary[i] ?? "";
+      });
+      panel.querySelector("[data-count]")!.textContent = String(bits);
+      panel.querySelector("[data-values]")!.textContent = count;
+      panel.querySelector("[data-chance]")!.textContent = "1 in " + count;
+    }
+    input.addEventListener("input", update);
+    update();
+  });
+</script>
+
+<style>
+  .bits { margin: auto; max-width: 470px; font-size: .94rem; }
+  .setting, output { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem; }
+  strong, output b { color: #80d0ff; }
+  input { display: block; width: 100%; accent-color: #65baff; min-height: 36px; cursor: pointer; margin: .25rem 0 .7rem; }
+  .digits { display: flex; justify-content: center; gap: 1%; }
+  .digits span { width: 5.3%; max-width: 24px; padding: .36rem 0; border-radius: 4px; background: #19304b;
+    color: #a4d9ff; text-align: center; font: bold clamp(11px, 3vw, 16px) monospace; }
+  .guess { color: var(--muted); font-size: .84rem; text-align: center; margin: .45rem 0 1.15rem; }
+  .guess b, output span b { color: #ffcf70; }
+  output { display: block; text-align: center; }
+  output span { display: block; margin-top: .18rem; }
+</style>

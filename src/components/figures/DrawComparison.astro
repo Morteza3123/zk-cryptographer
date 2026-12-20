@@ -1,0 +1,79 @@
+---
+const sample = [17,204,6,93,185,31,124,222,70,152,93,81,12,243,58,177,104,235,49,135];
+---
+<div class="draws" data-draw-comparison>
+  <div class="head">Example run <span>20 draws from 0 to 255</span></div>
+  <div class="grid">
+    {sample.map((n, i) => <span class:list={{ repeat: n === 93 }} aria-label={"Draw " + (i+1) + " is " + n}>{n}</span>)}
+  </div>
+  <div class="scores"><strong>No 42</strong><strong>93 appears twice</strong></div>
+  <div class="controls">
+    <label for="draw-count">Number of draws</label>
+    <button type="button">Reset to 20</button>
+  </div>
+  <input type="range" id="draw-count" min="1" max="40" value="20" />
+  <output for="draw-count" aria-live="polite">
+    <b data-pairs>20 draws · 190 pairs</b>
+    <span class="metric target">Hit 42 <strong>7.5%</strong></span>
+    <span class="track"><span style="width:7.53%"></span></span>
+    <span class="metric repeat">Any repeat <strong>53.3%</strong></span>
+    <span class="track"><span style="width:53.32%"></span></span>
+    <span class="metric bound">Repeat upper bound <strong>74.2%</strong></span>
+    <span class="track"><span style="width:74.22%"></span></span>
+  </output>
+  <div class="scale"><span>0%</span><span>50%</span><span>100%</span></div>
+  <div class="hint">Independent draws, with replacement. Bounds above 100% are capped at 100%.</div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-draw-comparison]").forEach(panel => {
+    const range = panel.querySelector("input")!;
+    const labels = panel.querySelectorAll(".metric strong");
+    const bars = panel.querySelectorAll<HTMLElement>(".track span");
+    function update() {
+      const q = range.valueAsNumber;
+      const pairs = q * (q - 1) / 2;
+      let distinct = 1;
+      for (let i = 0; i < q; i++) distinct *= (256-i)/256;
+      const values = [1-(255/256)**q, 1-distinct, Math.min(1, pairs/256)];
+      panel.querySelector("[data-pairs]")!.textContent =
+        q + (q === 1 ? " draw" : " draws") + " · " + pairs + (pairs === 1 ? " pair" : " pairs");
+      values.forEach((p, i) => {
+        labels[i].textContent = (p*100).toFixed(1) + "%";
+        bars[i].style.width = p*100 + "%";
+      });
+    }
+    range.addEventListener("input", update);
+    panel.querySelector("button")!.addEventListener("click", () => { range.value = "20"; update(); });
+    update();
+  });
+</script>
+
+<style>
+  .draws { max-width: 520px; margin: auto; font-size: .9rem; font-variant-numeric: tabular-nums; container-type: inline-size; }
+  .head, .scores, .controls, .metric, .scale { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
+  .head, label { font-weight: 600; }
+  .head span, .hint, .scale { color: var(--muted); font-size: .81rem; font-weight: 400; }
+  .grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .28rem; margin: .7rem 0; }
+  .grid span { display: grid; place-items: center; border: 1px solid #394d67; border-radius: 6px;
+    min-height: 32px; font: 600 .87rem monospace; }
+  @container (max-width: 405px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .grid .repeat { border: 2px solid #d5afff; background: #311e48; }
+  .scores { font-size: .82rem; margin-bottom: 1.2rem; color: #d5afff; }
+  .scores strong:first-child { color: #85d2ff; }
+  .controls { border-top: 1px solid var(--card-border); padding-top: 1rem; }
+  button { border: 1px solid var(--card-border); background: var(--card); border-radius: 6px; color: var(--text);
+    padding: .35rem .65rem; min-height: 36px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #85d2ff; }
+  input { width: 100%; accent-color: #65baff; min-height: 36px; margin: .2rem 0; cursor: pointer; }
+  output { display: block; }
+  .metric { margin: .7rem 0 .3rem; }
+  .target, .target + .track { color: #85d2ff; }
+  .repeat, .repeat + .track { color: #d5afff; }
+  .bound, .bound + .track { color: #ffcf70; }
+  .track { display: block; height: 12px; background: #233449; border-radius: 3px; position: relative; }
+  .track span { display: block; height: 100%; background: currentColor; border-radius: inherit; }
+  .track::after { content: ""; position: absolute; top: -2px; left: 50%; height: 16px; width: 1px; background: #fff9; }
+  .scale { margin-top: .4rem; }
+  .hint { margin-top: .8rem; line-height: 1.5; }
+</style>

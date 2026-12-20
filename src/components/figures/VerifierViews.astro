@@ -1,0 +1,36 @@
+<div class="views">
+  <strong>Same public statement <i>x</i> and verifier</strong>
+  <div class="paths">
+    <div class="path">
+      <b>Real interaction</b>
+      <span>Prover uses witness <i>w</i></span>
+      <span class="arrow" aria-hidden="true">↓</span>
+      <b class="view">Real view</b>
+    </div>
+    <div class="path">
+      <b>Efficient simulator</b>
+      <span>Works without <i>w</i></span>
+      <span class="arrow" aria-hidden="true">↓</span>
+      <b class="view">Simulated view</b>
+    </div>
+  </div>
+  <svg aria-hidden="true" viewBox="0 0 400 38">
+    <path d="M100 0V12H200" stroke="#85d2ff" />
+    <path d="M300 0V12H200" stroke="#d5afff" />
+    <path d="M200 12V34m-6-6 6 6 6-6" stroke="#c1ccda" />
+  </svg>
+  <div class="test">One view goes to the test</div>
+  <strong>How often does it say yes?</strong>
+</div>
+<style>
+  .views { max-width: 500px; margin: auto; text-align: center; font-size: .94rem; line-height: 1.4; }
+  .paths { margin-top: 1.1rem; display: grid; grid-template-columns: 1fr 1fr; }
+  .path { display: grid; grid-template-rows: subgrid; grid-row: span 4; color: #85d2ff; padding: 0 5%; }
+  .path + .path { color: #d5afff; }
+  span { font-size: .87rem; color: var(--muted); margin-top: .3rem; }
+  .arrow { color: inherit; margin: .25rem auto; font-size: 1.2rem; }
+  .view { border: 1px solid; border-radius: 7px; padding: .6rem .25rem; background: #101f30; }
+  .path + .path .view { background: #251b36; }
+  svg { display: block; width: 100%; fill: none; stroke-width: 2; }
+  .test { color: #ffcf70; margin: .22rem 0 .45rem; }
+</style>

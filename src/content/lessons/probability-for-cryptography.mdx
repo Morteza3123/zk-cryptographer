@@ -1,0 +1,177 @@
+---
+track: cryptography
+module: "How cryptographers reason"
+lessonNumber: "02"
+title: "Probability for Cryptography"
+duration: "8:36"
+description: "Twenty draws give you a 7.5% chance of seeing 42 and a 53.3% chance of seeing a repeat. Play both games, then use two bags of tickets to measure what a verifier can learn."
+order: 2
+youtubeHref: "https://youtu.be/sMniIdKY9II"
+prevTitle: "Complexity & NP Relations"
+prevHref: "/learn/cryptography/complexity-and-np-relations"
+nextTitle: "Security Games & Reductions"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import ChallengeBits from "../../components/figures/ChallengeBits.astro";
+import DrawComparison from "../../components/figures/DrawComparison.astro";
+import TicketBags from "../../components/figures/TicketBags.astro";
+import VerifierViews from "../../components/figures/VerifierViews.astro";
+
+**Before you start**, review powers of two in [Math 02 — Exponents and Powers](/learn/math/exponents-and-powers) and polynomial versus exponential growth in [Cryptography 01 — Complexity & NP Relations](/learn/cryptography/complexity-and-np-relations).
+
+Last time, a sixteen-year-old passed our age check because the app checked the wrong birthday. Suppose we fix that mistake. Could someone still get a false claim past the verifier?
+
+## One lucky guess
+
+Imagine a game where I have to predict the verifier’s next challenge. I write down **42** before the verifier draws a number uniformly from 0 through 255. I win only if the two numbers match.
+
+There are 256 possible challenges and just one winning value. My chance is $1/256$, about $0.39\%$. In this toy game, that’s also the **soundness error**. It’s the largest chance a cheating prover has of getting a false claim accepted.
+
+<Figure caption="Fig. 1 — Add one bit. Each old challenge now has two possible endings, but a fixed guess still matches only one outcome.">
+  <ChallengeBits />
+</Figure>
+
+## How small is negligible?
+
+Call the security parameter $\lambda$ (lambda). In this game it’s the number of random bits. Compare two games with success probabilities $1/\lambda^2$ and $1/2^\lambda$. Both approach zero. Only the second is **negligible**.
+
+<MathBox label="The test for negligibility">
+<div slot="formula">
+
+$$\varepsilon(\lambda) < \frac{1}{\lambda^k}$$
+
+</div>
+
+For every fixed positive integer $k$, there must be a threshold $\lambda_0$ such that the inequality holds for **every** $\lambda \ge \lambda_0$. Each $k$ can have its own threshold.
+
+</MathBox>
+
+Try $k=3$. For $\lambda>1$, the probability $1/\lambda^2$ is always larger than $1/\lambda^3$. One failed test is enough to rule it out.
+
+For the other game, at $\lambda=9$ we have $2^9=512<729=9^3$. At $\lambda=10$, we get $2^{10}=1024>1000=10^3$. From there the exponential stays ahead. The same eventual growth argument works for every fixed power, even $k=100$.
+
+This definition describes what happens as the parameter grows. For a particular application we still need the probability at the parameter we actually use.
+
+## Twenty chances
+
+Back to eight bits. I play 20 times and write down 42 before every draw. How likely am I to win **at least once**?
+
+Start with the only way I can lose the entire game. All 20 draws have to miss. Each misses with probability $255/256$. When the draws are independent, we can multiply.
+
+<MathBox label="At least one hit">
+<div slot="formula">
+
+$$1-\left(\frac{255}{256}\right)^{20}\approx 7.53\%$$
+
+</div>
+
+The power gives the chance of missing every time. Subtracting from one includes runs with one hit, two hits, or even twenty hits.
+
+</MathBox>
+
+## The union bound
+
+Suppose I win on rounds 2 and 8. Adding the wins round by round counts this run twice. The question “Did I win at least once?” counts the same run once. That’s why addition gives an upper bound.
+
+<MathBox label="Union bound">
+<div slot="formula">
+
+$$\Pr\!\left[\bigcup_{i=1}^{q} E_i\right] \le \sum_{i=1}^{q}\Pr[E_i]$$
+
+</div>
+
+Here $E_i$ means that round $i$ is a win. The inequality holds even if the events depend on each other.
+
+</MathBox>
+
+With 20 chances, each with probability $1/256$, the bound is $20/256=7.8125\%$. To see why independence matters for the exact answer, imagine drawing one number and copying it into all 20 slots. Each slot is uniform, yet the chance of ever seeing 42 is just $1/256$.
+
+Now suppose there are at most $q(\lambda)$ attempts and each has the same negligible upper bound $\varepsilon(\lambda)$. The total probability is at most $q(\lambda)\varepsilon(\lambda)$. If $q$ is polynomially bounded, the product stays negligible. For example, multiplying by $\lambda^2$ just means using the test with $k+2$ to get the bound for $k$.
+
+## One target or any matching pair?
+
+Take a fresh set of 20 independent draws. In game one I still need 42. In game two **any two positions with the same value** win. Score this run both ways.
+
+<Figure caption="Fig. 2 — The numbers show one example run. The bars give the probabilities across all possible runs. Try 19 draws and then 20. Which game crosses 50%?">
+  <DrawComparison />
+</Figure>
+
+There’s no 42 in the example, but draws 4 and 11 both say **93**. The first draw has 19 possible partners. The next has 18 new ones, since we already counted its pairing with the first. Altogether there are $20\cdot19/2=190$ pairs.
+
+Each fixed pair matches with probability $1/256$. The union bound gives $190/256\approx74.2\%$. A run with several matching pairs can show up in that sum several times. How close is the bound?
+
+## The birthday effect
+
+Count runs with no repeats. The first draw can be anything. The second must avoid one value. If it does, the third must avoid two. By draw 20, provided there have been no repeats, only 237 values are still available.
+
+<MathBox label="The probability of a repeat">
+<div slot="formula">
+
+$$1-\prod_{i=0}^{19}\frac{256-i}{256}\approx53.3\%$$
+
+</div>
+
+The product symbol means multiply. The factors start at $256/256$, then $255/256$, then $254/256$, and end at $237/256$. Each factor assumes the earlier draws were all distinct.
+
+</MathBox>
+
+That jump from 7.5% to 53.3% is the **birthday effect**. With $q$ draws we have $q$ chances to see a fixed target, but $q(q-1)/2$ pairs to compare.
+
+In the idealized hash example from the video, different inputs receive independent, uniform labels. Two different inputs receiving the same label form a **collision**. For $N$ possible labels, the number of pairs becomes comparable to $N$ when the number of inputs is on the order of $\sqrt N$.
+
+## Can one ticket tell the bags apart?
+
+We’ve assumed the verifier draws uniformly. What could we detect if the generator were biased? Imagine two bags with eight equally likely tickets each. I draw one ticket from an unknown bag. You can ask one yes-or-no question about its letter.
+
+<Figure caption="Fig. 3 — Select the letters that count as yes. Try A, then B, then C and D together. Can any question produce a gap larger than a quarter?">
+  <TicketBags />
+</Figure>
+
+“Is it A?” gives yes probabilities of $2/8$ and $4/8$. The gap is $1/4$. B changes nothing because both bags contain two B tickets. Each of C and D moves the difference by $1/8$ in the opposite direction.
+
+That also tells us why we can’t do better. The entire advantage for Bag 2 is on A. The entire advantage for Bag 1 is on C and D together. Mixing the two directions cancels some of the difference.
+
+<MathBox label="Statistical distance">
+<div slot="formula">
+
+$$\Delta(P,Q)=\max_S |P(S)-Q(S)|$$
+
+</div>
+
+$P$ and $Q$ are the two distributions. A set $S$ specifies exactly which outcomes count as yes. Statistical distance is the largest absolute difference between the two yes probabilities.
+
+</MathBox>
+
+There’s another way to check the answer. Add the absolute differences for A, B, C and D, then halve the sum because each unit of probability that moves is counted where it leaves and where it arrives.
+
+$$\frac12\left(\frac28+0+\frac18+\frac18\right)=\frac14$$
+
+**Does a gap of 25% mean you guess correctly 25% of the time?** Suppose the bags are equally likely. Guess Bag 2 on A and Bag 1 otherwise. You’re right on half of Bag 2’s tickets and three quarters of Bag 1’s. Averaging gives $62.5\%$ accuracy, up from $50\%$ for a blind guess.
+
+## What the verifier sees
+
+Replace the two bags with two ways of generating a verifier’s view. Keep the same true public statement $x$ and the same verifier. One view comes from an interaction with a prover who has the witness $w$. An efficient simulator generates the other without receiving $w$.
+
+<Figure caption="Fig. 4 — A test receives one view and answers yes or no. Compare its yes probability under each source.">
+  <VerifierViews />
+</Figure>
+
+A verifier’s view includes its randomness and the messages it received. The simulator must reproduce the distribution of views closely enough that the permitted tests have only a negligible gap.
+
+- **Statistical zero knowledge** requires negligible statistical distance. Even a test with unlimited computing power gets only a negligible gap.
+- **Computational zero knowledge** requires a negligible gap for every efficient test. The definition restricts which tests we consider.
+
+Return to the age check. **Soundness** asks how often a false claim can pass. **Zero knowledge** asks what the verifier learns beyond what the public statement already implies. A protocol needs a separate argument for each.
+
+<KeyTakeaways>
+
+- **How many chances are there?** Count draws for a specific target and pairs for any repeat.
+- **What assumptions do you have?** The union bound works with dependent events. Multiplying the individual miss probabilities needs independence.
+- **What can an observer tell apart?** Pick a yes-or-no question, compare its probabilities, then ask which questions the observer is allowed to use.
+
+</KeyTakeaways>
+
+Next up in **Security Games & Reductions**, you’ll play the attacker. I’ll put you in one of two hidden worlds. Can you tell which one?

@@ -1,0 +1,77 @@
+---
+const bags = ["AABBCCDD", "AAAABBCD"];
+---
+<div class="experiment" data-ticket-bags>
+  <fieldset>
+    <legend>Which letters count as yes?</legend>
+    <div class="choices">
+      {Array.from("ABCD").map(k => (
+        <label><input type="checkbox" value={k} checked={k === "A"} />{k}</label>
+      ))}
+    </div>
+  </fieldset>
+  <div class="bags">
+    {bags.map((letters,i) => (
+      <div class="bag">
+        <b>Bag {i + 1}</b>
+        <div class="tickets">
+          {Array.from(letters).map(k => <span class:list={{ yes: k === "A" }}>{k}</span>)}
+        </div>
+        <strong>Yes on {i ? 4 : 2} of 8</strong>
+      </div>
+    ))}
+  </div>
+  <output aria-live="polite">Gap = 2/8 = 25%</output>
+  <div class="hint">Each ticket has the same chance of being drawn. You can select any combination, including none.</div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-ticket-bags]").forEach(panel => {
+    const bags = panel.querySelectorAll(".bag");
+    const result = panel.querySelector("output")!;
+    function update() {
+      const yes = new Set(Array.from(panel.querySelectorAll<HTMLInputElement>("input:checked"), el => el.value));
+      const counts = Array.from(bags, bag => {
+        let n = 0;
+        bag.querySelectorAll(".tickets span").forEach(ticket => {
+          if (ticket.classList.toggle("yes",yes.has(ticket.textContent!))) n++;
+        });
+        bag.querySelector("strong")!.textContent = "Yes on " + n + " of 8";
+        return n;
+      });
+      const d = Math.abs(counts[0]-counts[1]);
+      result.value = "Gap = " + d + "/8 = " + d*12.5 + "%";
+    }
+    panel.addEventListener("change", update);
+    update();
+  });
+</script>
+
+<style>
+  .experiment { max-width: 500px; margin: auto; text-align: center; font-size: .94rem; container-type: inline-size; }
+  fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; font-weight: 600; margin: 0 auto .8rem; }
+  .choices, .bags, .tickets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
+  label { display: flex; align-items: center; justify-content: center; cursor: pointer; gap: .32rem; min-height: 44px;
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 8px; }
+  label:has(:checked) { color: #ffcf70; border-color: #ffcf70; }
+  input { margin: 0; accent-color: #ffcf70; width: 1rem; height: 1rem; }
+  .bags { grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.65rem 0 1rem; }
+  .bag { color: #85d2ff; }
+  .bag + .bag { color: #d5afff; }
+  .bag b { display: inline-block; border: 2px solid; border-bottom: 0; border-radius: 2rem 2rem 0 0;
+    padding: .2rem .95rem 0; font-size: .82rem; }
+  .tickets { padding: .85rem .65rem; border: 2px solid; border-top-width: 5px;
+    border-radius: 6px 6px 1.4rem 1.4rem; margin-bottom: .5rem; }
+  .tickets span { background: #192737; color: #c1ccda; border-radius: 4px; padding: .43rem 0;
+    border-bottom: 2px dashed #516580; font: bold 1rem monospace; }
+  .tickets .yes { background: #ffcf70; color: #241803; border-color: #af7926; }
+  @container (max-width: 388px) {
+    .bags, .tickets { gap: .3rem; }
+    .tickets { padding: .62rem .27rem; border-radius: 4px 4px .9rem .9rem; }
+    .bag strong { font-size: .8rem; }
+    .choices { gap: .23rem; }
+  }
+  output { display: block; font-size: 1.12rem; font-weight: 700; color: #ffcf70; }
+  .hint { margin-top: .72rem; color: var(--muted); line-height: 1.5; font-size: .84rem; }
+</style>
