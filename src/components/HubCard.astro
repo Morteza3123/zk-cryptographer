@@ -13,7 +13,9 @@ const { num, sym, title, level, desc, meta, linkLabel, linkHref } = Astro.props;
 ---
 <div class="hub-card">
   <div class="hub-card-top">
-    <div class="hub-badge" set:html={sym} />
+    <slot name="badge">
+      <div class="hub-badge" set:html={sym} />
+    </slot>
     <div class="hub-level">{level}</div>
   </div>
   <div class="hub-num">{num}</div>

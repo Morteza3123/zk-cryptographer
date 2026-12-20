@@ -7,24 +7,14 @@
 
 export const learnHero = {
   kicker: "THE LEARNING HUB",
-  heading: "A curriculum, not a video dump.",
-  sub: "Four tracks, in order, each building on the last — from the math underneath ZK to shipping proof systems in production.",
-  stats: [
-    { num: "4", label: "Tracks" },
-    { num: "82", label: "Lessons" },
-    { num: "0 → Prod", label: "Outcome" },
-  ],
+  heading: "Learn zero-knowledge proofs",
+  accent: "from the ground up.",
+  sub: "Start with the math behind ZK. Then explore how cryptographers define a claim, check a proof, and keep a secret private.",
 };
 
 export const fitTogether = {
   kicker: "HOW IT FITS TOGETHER",
   title: "Four tracks, one path to production",
-  steps: [
-    { num: "01", label: "Math" },
-    { num: "02", label: "Cryptography" },
-    { num: "03", label: "Fundamentals" },
-    { num: "04", label: "ZK Development" },
-  ],
 };
 
 export const allTracks = {

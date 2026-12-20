@@ -4,11 +4,19 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Hero from "../../components/Hero.astro";
 import heroImage from "@/assets/heroes/learn.webp";
 import HubCard from "../../components/HubCard.astro";
+import TrackIcon from "../../components/TrackIcon.astro";
 import Stepper from "../../components/Stepper.astro";
 import { learnHero, fitTogether, allTracks, trackOrder } from "../../content/site-data/learn";
 
 const tracksById = Object.fromEntries((await getCollection("tracks")).map((t) => [t.id, t.data]));
 const orderedTracks = trackOrder.map((id) => ({ id, ...tracksById[id] }));
+
+const lessons = await getCollection("lessons");
+const trackSteps = orderedTracks.map(({ id, num, title }) => ({
+  num,
+  label: title,
+  href: `/learn/${id}`,
+}));
 
 // Clickable book covers in the hero illustration's original coordinates.
 const covers: Record<string, string> = {
@@ -27,9 +35,23 @@ const covers: Record<string, string> = {
     image={heroImage}
     kicker={learnHero.kicker}
     heading={learnHero.heading}
+    accent={learnHero.accent}
     sub={learnHero.sub}
-    stats={learnHero.stats}
   >
+    <div class="learn-actions">
+      <a class="btn" href="/learn/math/zk-math-introduction">
+        <svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true">
+          <path fill="currentColor" d="M1 0L13 7 1 14Z" />
+        </svg>
+        Start the first lesson
+      </a>
+      <a class="all-tracks-link" href="#all-tracks">Explore all tracks <span aria-hidden="true">→</span></a>
+    </div>
+    <ul class="learn-facts">
+      <li><strong>{orderedTracks.length}</strong> tracks</li>
+      <li><strong>{lessons.length}</strong> lessons available</li>
+      <li>Free &amp; self-paced</li>
+    </ul>
     <svg
       slot="links"
       class="book-links"
@@ -51,11 +73,11 @@ const covers: Record<string, string> = {
         <div class="section-kicker">{fitTogether.kicker}</div>
         <h2 class="section-title">{fitTogether.title}</h2>
       </div>
-      <Stepper steps={fitTogether.steps} />
+      <Stepper steps={trackSteps} />
     </div>
   </section>
 
-  <section class="section section-alt">
+  <section id="all-tracks" class="section section-alt" tabindex="-1">
     <div class="container">
       <div class="section-head">
         <div class="section-kicker">{allTracks.kicker}</div>
@@ -72,7 +94,9 @@ const covers: Record<string, string> = {
             meta={`${t.lessonCount} lessons`}
             linkLabel="Start track"
             linkHref={`/learn/${t.id}`}
-          />
+          >
+            <TrackIcon slot="badge" track={t.id} />
+          </HubCard>
         ))}
       </div>
     </div>
@@ -80,6 +104,71 @@ const covers: Record<string, string> = {
 </BaseLayout>
 
 <style>
+  .learn-actions,
+  .learn-facts {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .learn-actions {
+    gap: 12px 24px;
+  }
+
+  .learn-actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+  }
+
+  .learn-actions .btn {
+    padding: 12px 19px;
+  }
+
+  .all-tracks-link {
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .all-tracks-link:is(:hover, :focus-visible) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .learn-facts {
+    margin-top: 18px;
+    list-style: none;
+    color: var(--muted);
+    font-size: 13px;
+    gap: 6px 12px;
+  }
+
+  .learn-facts strong {
+    color: var(--text);
+  }
+
+  .learn-facts li + li::before {
+    content: "";
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    margin-right: 12px;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  @media (max-width: 430px), (min-width: 769px) and (max-width: 880px) {
+    .learn-actions { gap: 4px 14px; }
+    .learn-actions .btn { padding-inline: 14px; }
+    .all-tracks-link { font-size: 14px; }
+    .learn-facts { font-size: 12px; gap: 4px 6px; margin-top: 10px; }
+    .learn-facts li + li::before { margin-right: 6px; }
+  }
+
   .book-links {
     position: absolute;
     inset: 0;

@@ -209,6 +209,18 @@
   margin-bottom: 16px;
 }
 
+.hero-h1.hero-h1-accented {
+  max-width: none;
+  font-size: clamp(1.45rem, 3.08vw, 2.375rem);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.hero-h1-accented span {
+  display: block;
+  color: var(--accent);
+}
+
 .hero-sub {
   color: var(--muted);
   line-height: 1.6;
@@ -246,6 +258,7 @@
     align-items: stretch;
   }
   .hero-h1 { font-size: 23px; max-width: 100%; }
+  .hero-h1.hero-h1-accented { font-size: clamp(1.25rem, 6.2vw, 1.75rem); }
   .hero-sub { font-size: 13.5px; max-width: 100%; }
   .hero-art { max-width: 300px; margin: 6px auto 4px; }
 }
@@ -619,7 +632,29 @@
   position: relative;
 }
 
+a.path-step {
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+a.path-step:focus-visible {
+  outline: 2px solid var(--accent-light);
+  outline-offset: 4px;
+}
+
+a.path-step:is(:hover, :focus-visible) .path-dot {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+a.path-step:is(:hover, :focus-visible) .path-label {
+  color: var(--accent-light);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .path-step:not(:last-child)::after {
+  pointer-events: none;
   content: "";
   position: absolute;
   top: 20px;
@@ -666,6 +701,8 @@
     gap: 24px;
   }
   .path-step { text-align: left; display: flex; gap: 16px; align-items: flex-start; }
+  a.path-step { width: 100%; align-items: center; min-height: 44px; }
+  a.path-step .path-label { margin-bottom: 0; }
   .path-step:not(:last-child)::after { display: none; }
   .path-dot { margin: 0; flex-shrink: 0; }
   .path-desc { margin: 0; max-width: none; }

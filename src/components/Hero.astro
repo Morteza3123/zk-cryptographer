@@ -7,12 +7,13 @@ interface Props {
   image: ImageMetadata;
   kicker: string;
   heading: string;
+  accent?: string;
   sub: string;
   primaryCta?: { label: string; href: string };
   secondaryCta?: { label: string; href: string };
   stats?: Stat[];
 }
-const { image, kicker, heading, sub, primaryCta, secondaryCta, stats } = Astro.props;
+const { image, kicker, heading, accent, sub, primaryCta, secondaryCta, stats } = Astro.props;
 ---
 <div class="hero">
   <div class="hero-glow"></div>
@@ -20,8 +21,11 @@ const { image, kicker, heading, sub, primaryCta, secondaryCta, stats } = Astro.p
     <div class="hero-grid">
       <div class="hero-left">
         <div class="hero-kicker">{kicker}</div>
-        <h1 class="hero-h1">{heading}</h1>
+        <h1 class:list={["hero-h1", { "hero-h1-accented": accent }]}>
+          {heading}{accent && <span> {accent}</span>}
+        </h1>
         <p class="hero-sub">{sub}</p>
+        <slot />
         {(primaryCta || secondaryCta) && (
           <div class="btnrow" style="margin-bottom: 28px;">
             {primaryCta && <a class="btn" href={primaryCta.href}>{primaryCta.label}</a>}

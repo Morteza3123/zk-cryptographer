@@ -3,6 +3,7 @@ interface Step {
   num: string;
   label: string;
   desc?: string;
+  href?: string;
 }
 interface Props {
   steps: Step[];
@@ -10,11 +11,14 @@ interface Props {
 const { steps } = Astro.props;
 ---
 <div class="path-stepper">
-  {steps.map((s) => (
-    <div class="path-step">
-      <div class="path-dot">{s.num}</div>
-      <div class="path-label">{s.label}</div>
-      {s.desc && <div class="path-desc">{s.desc}</div>}
-    </div>
-  ))}
+  {steps.map((s) => {
+    const StepTag = s.href ? "a" : "div";
+    return (
+      <StepTag class="path-step" href={s.href}>
+        <div class="path-dot">{s.num}</div>
+        <div class="path-label">{s.label}</div>
+        {s.desc && <div class="path-desc">{s.desc}</div>}
+      </StepTag>
+    );
+  })}
 </div>
