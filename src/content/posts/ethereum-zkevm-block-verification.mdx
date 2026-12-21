@@ -1,0 +1,33 @@
+---
+title: "Ethereum wants to verify blocks with ZK proofs. How close are we?"
+category: "Zero-Knowledge"
+format: "Analysis"
+excerpt: "A proof can save validators work. The harder deployment question is what they should do when a proof arrives late."
+date: 2026-12-21
+order: 8
+readingTime: "2 min read"
+---
+
+Two validators receive the same Ethereum block. One executes the transactions locally. The other receives a compact proof describing the result of that execution. What happens if the block arrives on time and the proof arrives six seconds later?
+
+The answer depends on the rules the network adopts. That is why a fast prover is only part of Ethereum’s plan for layer-one block verification.
+
+## The job a proof could take over
+
+An execution client starts with an agreed state, processes the transactions in order and computes the resulting state. A proof could let another machine check that transition with much less computation. The block still has to reach participants, and the network still needs rules for deciding which chain to follow.
+
+[Ethereum’s zkEVM roadmap](https://ethereum.org/roadmap/zkevm/) calls for exact compatibility with Ethereum execution. A rollup can define its own behavior for an unusual transaction. A proof system for layer one has to match Ethereum’s answer, including the unusual cases.
+
+There’s also a distinction between proving execution and keeping it private. A proof of a public block can be valuable even if every transaction remains visible. The immediate benefit is reducing repeated work.
+
+## A missed deadline is a protocol question
+
+Imagine a validator that waits for a proof and then falls back to local execution. If it waits too long, it has less time to execute. If it always starts executing immediately, it saves little work. A system that requires proofs would face a different decision about which blocks are eligible when proofs are delayed.
+
+These are design alternatives. The roadmap describes L1 integration as research in progress. The [Ethereum Foundation’s engineering milestones](https://blog.ethereum.org/2025/12/18/zkevm-security-foundations) also make clear how much assurance work follows a speed demonstration.
+
+## The next public test worth watching
+
+Give multiple clients the same sequence of blocks. Include an unusually busy block and a delayed proof. Publish when each client received its inputs, when it finished verification and which state it accepted.
+
+Agreement on the result tells us something a speed chart cannot. The timing traces then show whether independent implementations can agree soon enough to participate in the network.

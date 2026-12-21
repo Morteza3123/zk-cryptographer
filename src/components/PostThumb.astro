@@ -1,32 +1,138 @@
 ---
-// A generic, category-coded thumbnail for blog post cards — a single
-// reusable pattern rather than bespoke art per post, so new posts get a
-// thumbnail automatically. Reuses the brand gradient defs from LogoDefs.
-interface Props {
-  category: string;
-}
-const { category } = Astro.props;
-
-const SYMBOLS: Record<string, string> = {
-  "Zero-Knowledge": "&#128274;", // uses the lock glyph as a stand-in; replaced by the brand icon below for this category
-  "Math": "&#931;",
-  "Cryptography": "&#9670;",
-  "ZK Development": "&#11041;",
-  "News/Ecosystem": "&#9632;",
-  "Post-Quantum Cryptography": "&#9678;",
-  "Formal Verification": "&#10003;",
-};
-const sym = SYMBOLS[category] ?? "&#9670;";
-const isZK = category === "Zero-Knowledge";
+interface Props { slug: string }
+const { slug } = Astro.props;
+const id = `cover-${slug}`;
+const lines = Array.from({ length: 14 }, (_, i) => i);
+const nodes = [0, 1, 2, 3];
 ---
-<svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-  <rect width="400" height="225" fill="#121c2c" />
-  <circle cx="200" cy="100" r="2" fill="none" />
-  <circle cx="200" cy="100" r="42" fill="url(#bodyGrad)" stroke="#3ab7ff" stroke-width="2" />
-  {isZK ? (
-    <svg x="182" y="80" width="36" height="38" viewBox="0 0 400 420"><use href="#zk-logo-icon"></use></svg>
-  ) : (
-    <text x="200" y="110" text-anchor="middle" fill="#e9eef5" font-size="26" font-weight="800" font-family="-apple-system,Arial,sans-serif" set:html={sym} />
-  )}
-  <line x1="60" y1="170" x2="340" y2="170" stroke="#223049" stroke-width="1.5" />
+<svg viewBox="0 0 400 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id={id} width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r=".75" fill="#4888ac" opacity=".34" />
+    </pattern>
+  </defs>
+  <rect width="400" height="180" fill={`url(#${id})`} />
+  <g fill="none" stroke="#52c6ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    {slug === "can-ai-solve-p-vs-np" && (
+      <>
+        {lines.map(i => <ellipse cx="204" cy="94" rx="117" ry="51" transform={`rotate(${i * 3 - 19} 204 94)`} opacity={0.14+i/38} />)}
+        <text x="204" y="110" text-anchor="middle" font-size="44">P ? NP</text>
+      </>
+    )}
+    {slug === "ai-math-results-2026" && (
+      <>
+        {lines.map(i => <path d={`M-8 ${106+i*4} C80 ${85-i*9} 112 ${210-i*4} 194 ${85+i*4} S300 ${28+i*10} 412 ${100-i*5}`} opacity={0.35+i/24}/>)}
+        <g transform="translate(201 98)">
+          <circle r="50" fill="#0b1c2d" />
+          <circle r="54" opacity=".4"/>
+          <text y="12" text-anchor="middle" font-size="33">π + e</text>
+        </g>
+      </>
+    )}
+    {slug === "zisk-four-gpus-eleven-seconds" && (
+      <>
+        {nodes.map(i => (
+          <g transform={`translate(80 ${57+i*25})`}>
+            <rect width="68" height="17" rx="4" fill="#103756"/>
+            {nodes.map(j => <path d={`M${9+j*5} 5v7`} />)}
+            <circle cx="57" cy="8" r="2" fill="#c1efff"/>
+            <path d={`M68 8H83L${98+i*5} ${46-i*25}H116`} opacity=".55"/>
+          </g>
+        ))}
+        <circle cx="252" cy="99" r="60" stroke-dasharray="1 6" />
+        <path d="M252 46a53 53 0 1 1-27 7" stroke-width="4" />
+        <text x="252" y="110" text-anchor="middle" font-size="32">11 s</text>
+      </>
+    )}
+    {slug === "nist-faster-post-quantum-migration" && (
+      <>
+        {lines.map(i => <path d={`M-8 ${57+i*7}H110L163 ${87+i*2}H242L295 ${36+i*9}H408`} opacity=".43" />)}
+        <path d="M200 37l52 17v34q0 41-52 70-52-29-52-70V54Z" fill="#0b2035" stroke-width="2.5"/>
+        <path d="M200 45l44 15v28q0 36-44 61-44-25-44-61V60Z" opacity=".5"/>
+        <path d="M177 94h46m-19-19 19 19-19 19" stroke="#baf0ff" stroke-width="4"/>
+      </>
+    )}
+    {slug === "signal-ai-assistants-encrypted-messages" && (
+      <>
+        <rect x="160" y="22" width="87" height="144" rx="15" fill="#091e30" stroke-width="2"/>
+        <path d="M192 31h22M194 157h18"/>
+        <path d="M80 60h129q9 0 9 9v35q0 9-9 9h-93l-20 15v-15H80q-9 0-9-9V69q0-9 9-9Z" fill="#113957"/>
+        <path d="M89 78h110M89 94h67" stroke="#b7eaff" stroke-width="4"/>
+        {nodes.map(i=><path d={`M233 ${70+i*14}h29l28 ${-28+i*18}h36`} opacity=".8"/>)}
+        <path d="M228 47v88" stroke-dasharray="3 5" stroke="#c7f1ff"/>
+        <circle cx="326" cy="42" r="3"/><circle cx="326" cy="138" r="3"/>
+      </>
+    )}
+    {slug === "ethereum-quantum-resistant-transactions-2027" && (
+      <>
+        {lines.map(i => <ellipse cx="200" cy="98" rx={82+i*6} ry={23+i*2} transform="rotate(-12 200 98)" opacity=".32"/>)}
+        <path d="M200 23 157 94 200 118 243 94Z" fill="#134462"/>
+        <path d="M200 23v95l43-24Z" fill="#348cbd"/>
+        <path d="M157 94l43-21 43 21M157 102l43 25 43-25-43 60Z" fill="#103659"/>
+        <path d="M200 23v95m0 9v35" stroke="#c7f1ff"/>
+      </>
+    )}
+    {slug === "fermats-last-theorem-lean-formalization" && (
+      <>
+        {nodes.map(i=><path d={`M${76+i*10} ${60-i*6}h210v86h-210Z`} fill="#0c2032"/>)}
+        <text x="209" y="94" font-size="27" text-anchor="middle">aⁿ + bⁿ = cⁿ</text>
+        <circle cx="301" cy="128" r="22" fill="#0f4763"/>
+        <path d="M290 128l8 8 15-17" stroke="white" stroke-width="3"/>
+      </>
+    )}
+    {slug === "ethereum-zkevm-block-verification" && (
+      <>
+        {nodes.map(i=><g transform={`translate(${62+i*92} ${111-i*12})`}>
+          <path d="M-32-14 0-32 32-14V22L0 40-32 22Z" fill="#103553"/>
+          <path d="M-32-14 0 4 32-14M0 4v36" />
+          <path d="M-32-14 0-32 32-14 0 4Z" fill="#55c8ff" opacity=".3"/>
+          {i<3 && <path d="M32 4l28-12" stroke-dasharray="3 4"/>}
+        </g>)}
+        <path d="M327 55l9 8 15-19" stroke="white" stroke-width="3"/>
+      </>
+    )}
+    {slug === "state-of-zkml-2026" && (
+      <>
+        {nodes.map(i=>nodes.map(j=><path d={`M58 ${58+i*29} 145 ${49+j*29} 232 ${58+i*29} 326 93`} opacity=".32" />))}
+        {[58,145,232].map((x,j)=>nodes.map(i=><circle cx={x} cy={58+i*29-(j%2)*9} r="5" fill="#9ae2ff"/>))}
+        <path d="M326 60l30 17v33l-30 17-30-17V77Z" fill="#103958"/>
+        <path d="M312 93l10 10 18-21" stroke="#d9f7ff" stroke-width="3"/>
+      </>
+    )}
+    {slug === "noir-1-toolchain-update" && (
+      <>
+        <rect x="79" y="44" width="242" height="110" rx="10" fill="#0a1828"/>
+        <path d="M79 67h242"/>
+        {[94,105,116].map(x=><circle cx={x} cy="55" r="2.5" fill="#58c9ff"/>)}
+        <text x="100" y="117" font-size="23">&gt; nargo check</text>
+        <path d="M282 101v20" stroke-width="7"/>
+      </>
+    )}
+    {slug === "devcon-2026-zk-privacy" && (
+      <>
+        {lines.map(i=><path d={`M${i*25} 156v-${15+(i*29)%55}h19V156`} opacity=".4"/>)}
+        <path d="M129 154v-92h12V51h10v11h10v11h78V62h10V51h10v11h12v92h-44V119a27 27 0 0 0-54 0v35Z" fill="#0e2d46"/>
+        <path d="M121 154h158M129 82h142M141 94v46m11-46v46m96-46v46m11-46v46M171 73V55h58v18M181 55a19 19 0 0 1 38 0"/>
+        <path d="M194 126l6-11 6 11-6 7Z" fill="#86ddff"/>
+      </>
+    )}
+    {slug === "state-of-zero-knowledge-2026" && (
+      <>
+        {lines.map(i=><path d={`M-10 ${135+i*4} Q95 ${100-i*9} 200 ${118+i*3}T410 ${70+i*8}`} opacity=".42"/>)}
+        <text x="200" y="92" text-anchor="middle" font-size="35">2026 → 2027</text>
+      </>
+    )}
+  </g>
 </svg>
+
+<style>
+  svg {
+    background: radial-gradient(ellipse at 55% 60%, #103552, #081421 80%);
+  }
+  text {
+    stroke: none;
+    fill: #d3f4ff;
+    font-family: Consolas, monospace;
+    font-weight: 700;
+  }
+</style>

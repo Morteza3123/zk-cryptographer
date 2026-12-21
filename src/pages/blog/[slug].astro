@@ -1,10 +1,11 @@
 ---
-import { getCollection } from "astro:content";
+import { dateFormatter, publishedPosts } from "../../lib/blog";
 import PostLayout from "../../layouts/PostLayout.astro";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("posts", (p) => !p.data.draft);
-  const allSorted = posts.slice().sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  const posts = await publishedPosts();
+  // Keep old article URLs available without recommending retired posts.
+  const allSorted = posts.filter((post) => !post.data.unlisted);
   return posts.map((entry) => ({
     params: { slug: entry.slug },
     props: { entry, allSorted },
@@ -13,7 +14,6 @@ export async function getStaticPaths() {
 
 const { entry, allSorted } = Astro.props;
 const { Content } = await entry.render();
-const dateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 // Sidebar: same-category posts first (most recent first), then up to four
 // "Recent Posts" from other categories — numbered continuously, matching
@@ -35,7 +35,7 @@ const sidebarGroups = [
 // (older, one step down the sidebar list) — omitted when this post is the
 // last in its category.
 const categoryIndex = categoryPosts.findIndex((p) => p.slug === entry.slug);
-const nextInCategory = categoryPosts[categoryIndex + 1];
+const nextInCategory = categoryIndex >= 0 ? categoryPosts[categoryIndex + 1] : undefined;
 const nextPost = nextInCategory
   ? { title: nextInCategory.data.title, href: `/blog/${nextInCategory.slug}` }
   : undefined;
@@ -44,6 +44,7 @@ const nextPost = nextInCategory
   title={entry.data.title}
   description={entry.data.excerpt}
   category={entry.data.category}
+  format={entry.data.format}
   dateLabel={dateFormatter.format(entry.data.date)}
   readingTime={entry.data.readingTime}
   activeSlug={entry.slug}

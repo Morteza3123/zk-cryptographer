@@ -1,0 +1,29 @@
+---
+title: "Four GPUs, eleven seconds. Has real-time ZK proving arrived?"
+category: "Zero-Knowledge"
+format: "Research"
+excerpt: "ZisK demonstrated an OP Mainnet proving pipeline at Devcon. The crucial detail is when the stopwatch started."
+date: 2026-12-21
+order: 3
+readingTime: "2 min read"
+---
+
+Start a stopwatch when a user presses Send. Start another when the rollup’s batch lands on Ethereum. Stop both when the proof is ready. Both clocks measure something a user might care about. Only the second matches the headline number from Mumbai.
+
+According to the [Ethereum Foundation’s Devcon recap](https://blog.ethereum.org/2026/11/25/devcon-mumbai-wrap), ZisK demonstrated proving OP Mainnet batches on four consumer GPUs, with about eleven seconds on average between inclusion of a batch on Ethereum and the final proof.
+
+## What eleven seconds buys
+
+A team that already has batch data can ask how soon it could have a proof for that work. The demo gives that team a useful hardware reference point. A wallet team asking when a withdrawal becomes available needs more information. Time waiting for the batch, publication of the proof and the rules a bridge applies can all affect the answer.
+
+There’s another tempting comparison. [Ethereum’s L1 proving roadmap](https://ethereum.org/roadmap/zkevm/) discusses a twelve-second slot. Eleven is less than twelve. Did the demo clear that hurdle?
+
+An OP Mainnet batch and an Ethereum L1 block are different workloads. And a deadline applies to individual jobs, including the slow ones.
+
+## An average can hide a queue
+
+Imagine a benchmark with ten jobs. Nine take ten seconds each and one takes twenty. The average is eleven seconds. A system with a twelve-second deadline still misses one job in ten. This is an illustration, not a reconstruction of ZisK’s results.
+
+For the next benchmark, I’d want a public list of batches so another team could replay the workload. Alongside the median and the slowest one percent, I’d want to see peak memory, total power and what happens when two heavy batches arrive back to back.
+
+The most useful result for an operator would be a chart showing how often the queue drains before the next batch arrives. That’s the difference between a fast run on stage and knowing how many machines to budget for.

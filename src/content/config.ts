@@ -1,5 +1,7 @@
 import { defineCollection, reference, z } from "astro:content";
 
+import { categories, formats } from "./site-data/blog";
+
 // Tracks are pure metadata (no body) — one JSON file per track under
 // src/content/tracks/. The filename (without extension) is the track's id,
 // referenced by lessons below and used to build /learn/<id> URLs.
@@ -37,21 +39,14 @@ const lessons = defineCollection({
   }),
 });
 
-const postCategories = z.enum([
-  "Zero-Knowledge",
-  "Math",
-  "Cryptography",
-  "ZK Development",
-  "News/Ecosystem",
-  "Post-Quantum Cryptography",
-  "Formal Verification",
-]);
-
 const posts = defineCollection({
   type: "content",
   schema: z.object({
     title: z.string(),
-    category: postCategories,
+    category: z.enum(categories),
+    format: z.enum(formats).optional(),
+    order: z.number().int().positive().default(1000),
+    unlisted: z.boolean().default(false),
     excerpt: z.string(),
     date: z.date(),
     readingTime: z.string(), // "9 min read"

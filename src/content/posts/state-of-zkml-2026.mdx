@@ -1,0 +1,33 @@
+---
+title: "The state of zkML in 2026"
+category: "AI & Cryptography"
+format: "Research"
+excerpt: "Can a model provider prove which model answered your prompt? Two research projects reveal the costs and limits of a verifiable answer."
+date: 2026-12-21
+order: 9
+readingTime: "2 min read"
+---
+
+A customer pays for a particular model through an AI gateway. The gateway returns a convincing answer and a field naming the model. The same gateway supplied both. What independent evidence could the customer ask for?
+
+One proposal is a receipt that ties a computation to a previously registered model, an input and an output. A verifier can check the receipt while the provider keeps the model weights private. Two projects this year illustrate how researchers are trying to make that practical.
+
+## What 110 tokens per second measures
+
+In its [FlashProve research report](https://www.anthropic.com/research/provable-inference), Anthropic describes a prototype using a four-bit version of Llama 4 Maverick. It reports proof generation at around 110 tokens per second on one H100 GPU, with roughly 19 MB of proof data for a 1,024-token request.
+
+That headline speed is easy to confuse with how quickly words appear in a chat window. It measures the proving work. The researchers also report roughly 70 to 95 times the GPU time of the inference baseline they used. For a service processing a million such requests, a 19 MB receipt per request would add around 19 terabytes of proof traffic alone, before any storage or replication.
+
+That makes an occasional independent evaluation a different proposition from attaching a receipt to every chat message.
+
+## Where the time goes
+
+The [zkComposer preprint](https://arxiv.org/abs/2607.08095) tackles a related scheduling problem. If one long proof ties up a worker, can a team split the network into pieces and prove them in parallel? The authors connect neighboring pieces through commitments to the intermediate values where they meet. An operator can then ask how much additional hardware buys a shorter wait.
+
+## Read the receipt before buying it
+
+FlashProve’s reported experiment covers integer computation with greedy decoding. A service that samples among possible next tokens can legitimately produce a different answer. The report also distinguishes its formally specified verifier from its fast implementation.
+
+Finally, the customer needs a trustworthy way to associate the registered model with the product they bought. A valid receipt against a reference supplied solely by the gateway would leave the original question surprisingly intact.
+
+A proof can establish that a specified computation produced an answer. Whether the answer is true still takes work.

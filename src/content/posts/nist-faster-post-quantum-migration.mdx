@@ -1,0 +1,29 @@
+---
+title: "Why NIST is calling for faster post-quantum migration"
+category: "Post-Quantum Cryptography"
+format: "Analysis"
+excerpt: "NIST’s December statement changes the urgency of migration. A release-signing pipeline shows why the work can take years."
+date: 2026-12-21
+order: 4
+readingTime: "2 min read"
+---
+
+Think about the last software update your organization signed. You can change the signing service this afternoon. Can every device bought five years ago verify the next update?
+
+That gap between a central decision and a distributed rollout is why the timing of [NIST’s December 3 statement](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security) matters. The agency urged organizations to move faster, starting with critical systems and high-risk uses. It also reaffirmed its confidence in its post-quantum standards and said it would revisit the timetable for phasing out older standards.
+
+The statement itself sets no universal cutover date. It gives engineering teams a reason to identify the dependencies that will take longest to change.
+
+## Two projects hiding under one budget
+
+[NIST’s first three finalized standards](https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards) cover different jobs. ML-KEM helps two parties establish a shared secret. ML-DSA and SLH-DSA cover digital signatures. A successful trial of one says little about readiness for the other.
+
+Consider a medical device that opens a secure connection to download firmware and then checks a signature on the file. The networking library might support a new key establishment method months before the device’s update verifier supports a new signature format. Both teams could honestly describe their part as “the migration.”
+
+## Start with the oldest supported device
+
+For the update team, a useful first milestone is a compatibility report for the oldest device still promised security updates. Who maintains the verification software? Can it receive an update through the existing trusted process? Which package formats and size limits apply? Who signs off on recovery if an installation fails?
+
+For the networking team, the equivalent evidence is a test with real client versions, proxies and service endpoints. Record which combinations actually negotiated the intended configuration.
+
+Bring the two reports to the same planning meeting. The item with the longest lead time may turn out to be a supplier contract or an infrequently serviced device. Finding it early gives the team more time to make a safe transition.

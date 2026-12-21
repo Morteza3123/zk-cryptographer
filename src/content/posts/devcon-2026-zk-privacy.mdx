@@ -1,0 +1,35 @@
+---
+title: "The biggest ZK and privacy announcements from Devcon 2026"
+category: "News/Ecosystem"
+format: "Roundup"
+excerpt: "A wallet demo, a public testnet, a network upgrade and a proving benchmark left Mumbai at different stages of readiness."
+date: 2026-12-21
+order: 11
+readingTime: "2 min read"
+---
+
+At Devcon in Mumbai, a swap crossed a network boundary, a wallet made a private transfer and a proving team put a stopwatch on a rollup. The interesting question for anyone building an application is which of these experiences they could offer their users tomorrow.
+
+The [Ethereum Foundation’s conference recap](https://blog.ethereum.org/2026/11/25/devcon-mumbai-wrap) gives a useful starting point. Here are four moments worth revisiting, sorted by what a developer can do with them.
+
+## Try a wallet flow · Kohaku
+
+The Kohaku demonstration showed private transactions inside Ambire Wallet. The toolkit brings together privacy protocols, light clients and account security features.
+
+Watch what a user has to decide before pressing Send. Does the wallet explain which information stays public? Does it tell them what the recipient will see? A successful transfer answers a protocol question. A user who can explain the transfer afterward answers a product question.
+
+## Experiment on a testnet · Rollup X
+
+In the [Ethereum Economic Zone demonstration](https://eez.io/blog/monthly-update---october-devcon-mumbai), a user signed one order on Rollup X. A solver filled it using Ethereum mainnet liquidity and the resulting tokens came back to the rollup in the same transaction.
+
+EEZ describes the deployment at the event as a public testnet with a single prover. Its connection to mainnet liquidity makes the demonstration interesting, but the team explicitly cautions against using it to hold real value.
+
+## Measure a released upgrade · Aztec Tierra
+
+[Aztec’s Alpha V6 announcement](https://aztec.network/blog/introducing-aztec-tierra) reports client-side proofs in about one second on a native device. If your application runs in a mobile browser, that qualification matters. Repeating the measurement on the slowest phone you support would answer a more useful question for your users.
+
+## Inspect a benchmark · ZisK
+
+ZisK demonstrated an average of roughly eleven seconds from OP Mainnet batch inclusion on Ethereum to a final proof. The result used four consumer GPUs. [Our closer look at the timing](/blog/zisk-four-gpus-eleven-seconds) explains why that number doesn’t predict withdrawal time.
+
+These four announcements call for four different follow-ups. Watch the wallet interaction, try the testnet, measure the upgrade and read the benchmark methodology. That’s a much shorter to-do list than rebuilding a roadmap around every conference headline.

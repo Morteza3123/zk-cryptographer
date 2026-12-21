@@ -1,0 +1,31 @@
+---
+title: "AI formalized Fermat’s Last Theorem. What does that mean?"
+category: "Formal Verification"
+format: "Research"
+excerpt: "A proof that mathematicians already understood became a program Lean could check. One comparison at the end matters as much as the code."
+date: 2026-12-21
+order: 7
+readingTime: "2 min read"
+---
+
+Fermat’s Last Theorem fits in a sentence. For whole-number exponents greater than two, no three positive integers satisfy the equation $a^n + b^n = c^n$.
+
+Leave out the word *positive* and a zero can slip into the equation. Change *greater than* to *at least* and the familiar triple 3, 4, 5 becomes a counterexample at exponent two. A few characters separate the celebrated theorem from a false statement.
+
+That makes the final comparison in [Anthropic’s September report](https://www.anthropic.com/research/formalizing-fermats-last-theorem) especially interesting. After checking a proof in Lean, the team compared the formal statement with the version already recorded in Mathlib, Lean’s community mathematics library.
+
+## What the agents contributed
+
+Andrew Wiles and Richard Taylor established the mathematical result in the 1990s. The AI effort followed an existing account of the argument by Henri Darmon, Fred Diamond and Richard Taylor.
+
+Anthropic reports that agents working over eleven days produced roughly thirteen million lines of Lean, with about 29,500 intermediate theorems used in the final proof. The project depended on existing libraries and mathematical literature. A human researcher also gave occasional guidance.
+
+A mathematician writing for colleagues can invoke a familiar theorem and trust them to fill in details. In Lean, each application must carry enough information for the checker to establish that the hypotheses hold for these particular objects. Much of the work lies in connecting results expressed in different forms.
+
+## Two checks worth keeping separate
+
+First, does the final theorem say what the reader believes it says? Comparing it against an independently maintained statement helps catch a mismatch. Second, does the proof establish that statement from the declared assumptions? The team reports that Lean checked the derivation using its three standard axioms.
+
+The same distinction matters in engineering. Suppose a team formally verifies that an account balance never becomes negative. A reviewer still needs to ask whether a transfer credits the intended recipient. Both properties matter, and a beautifully verified proof of the first gives no answer to the second.
+
+When a project advertises formal verification, the most useful artifact to ask for may be the shortest one. Ask to read the final statement.

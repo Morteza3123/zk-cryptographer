@@ -1,0 +1,35 @@
+---
+title: "The state of zero-knowledge in 2026 and what to watch in 2027"
+category: "News/Ecosystem"
+format: "Roundup"
+excerpt: "Three tests for the coming year. Can proofs travel between wallets, arrive on time and survive a change of software?"
+date: 2026-12-21
+order: 12
+readingTime: "2 min read"
+---
+
+A person proving their age at a checkout, a validator checking a block and an auditor reviewing an AI response all want something similar. They want evidence they can check without repeating the work or collecting unnecessary data.
+
+The people holding the stopwatches have very different expectations. A shopper might abandon a slow checkout. A validator has a protocol deadline. An auditor might happily wait overnight if the result can be reproduced a year later.
+
+Here are three developments from 2026 and the tests I’d put on a 2027 watchlist.
+
+## Can the same credential work in two wallets?
+
+In September, [Google announced the transfer of its Longfellow library](https://blog.google/products-and-platforms/platforms/google-pay/zero-knowledge-proof-library-linux-foundation/) to the Post-Quantum Cryptography Alliance under Linux Foundation Europe. The library supports digital identity uses such as confirming that someone meets an age threshold without handing over their full date of birth.
+
+Shared stewardship gives different implementers a place to coordinate. The milestone I’d look for next is a public demonstration in which two unrelated wallets present credentials to the same verifier. Publish the exact fields disclosed in both cases. A shared library alone cannot show what a relying party ultimately collects.
+
+## Do proofs arrive on time on difficult days?
+
+[This year’s Devcon demonstrations](/blog/devcon-2026-zk-privacy) showed how quickly a prover can finish a particular job. [Ethereum’s L1 roadmap](https://ethereum.org/roadmap/zkevm/) raises a harder operational question. Can a network rely on that work arriving in time for other participants to act?
+
+In 2027, look for a continuous run that includes expensive blocks, missed deadlines and recovery times. Keeping the clock running through a software upgrade would make the results especially informative.
+
+## Can yesterday’s proof still be checked tomorrow?
+
+[Aztec’s December report](https://aztec.network/blog/post-quantum-aztec-running-internally) describes an internal experiment that runs private and public code on one zkVM. Production readiness is still ahead of it. Meanwhile, [provable AI inference](/blog/state-of-zkml-2026) introduces model versions and decoding choices that a verifier needs to identify precisely.
+
+A useful test for both teams would be to hand last quarter’s receipt to a new engineer. Give them the archived inputs, public parameters, software versions and documentation. Can they identify the claim and check it independently?
+
+When a proof outlives the team that generated it, the quality of that handoff becomes part of the product.

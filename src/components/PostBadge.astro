@@ -1,0 +1,44 @@
+---
+import type { CollectionEntry } from "astro:content";
+interface Props {
+  format: CollectionEntry<"posts">["data"]["format"];
+}
+const { format } = Astro.props;
+---
+{format && <span class="post-badge" data-format={format}>{format}</span>}
+
+<style>
+  .post-badge {
+    --tone: var(--accent-light);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    color: var(--tone);
+    border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+    border-radius: 5px;
+    padding: 5px 8px;
+    text-transform: uppercase;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.075em;
+    white-space: nowrap;
+  }
+
+  .post-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    background: currentColor;
+    border-radius: 50%;
+  }
+
+  [data-format="Research"] { --tone: #81ede1; }
+  [data-format="Research"]::before { border-radius: 1px; transform: rotate(45deg); }
+  [data-format="Dev Update"] { --tone: #b7c8ff; }
+  [data-format="Dev Update"]::before { border-radius: 1px; }
+  [data-format="Roundup"] { --tone: #c4e5ff; }
+  [data-format="Roundup"]::before { background: transparent; border: 1px solid currentColor; }
+  [data-format="Breaking"] { --tone: #ffb59c; }
+</style>

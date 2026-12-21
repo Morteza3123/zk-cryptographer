@@ -1,0 +1,33 @@
+---
+title: "Can AI assistants read your encrypted messages?"
+category: "Cryptography"
+format: "Analysis"
+excerpt: "Signal’s response to screen-aware assistants puts a familiar privacy question back in focus. Who can see a message after delivery?"
+date: 2026-12-21
+order: 5
+readingTime: "2 min read"
+---
+
+You send a friend a private address. Ten seconds later, your friend asks a phone assistant to add the appointment to their calendar. If the assistant can read the address from the conversation, did the encryption fail?
+
+The message can travel securely from one phone to the other and still end up in the calendar. The crucial moment comes after the receiving phone displays it.
+
+## What Signal changed
+
+In a [November 20 post](https://signal.org/blog/protecting-your-privacy/), Signal described new restrictions on screen capture in response to AI features built into mobile operating systems. It described blocking screenshots in the app on iOS 27 and restricting capture on Android where it can identify relevant assistant activity. The details vary by platform.
+
+Signal’s concern is that software with access to the display can process a message that the recipient’s device has already decrypted. Signal also acknowledges limits to its response. Restricting one way to capture the screen cannot give a messaging app control over everything the operating system does.
+
+## What the sender gets to decide
+
+In the appointment example, the sender chose a recipient. The recipient chose an assistant. Only one of those decisions was shared between both people.
+
+A calendar entry might have a different retention policy, appear on a shared device or sync to an account managed by an employer. Even if the assistant processes the initial request locally, the destination of the result still matters.
+
+That’s why “does it run on the phone?” is only the first question. Which app receives the output? Can another account retrieve it? If the original message disappears tomorrow, what happens to the new copy?
+
+## A better privacy test
+
+The next time a messaging product announces an AI feature, look for a diagram that follows a single sentence through the system. It should show when the assistant gets access, what triggers that access and where the derived information goes.
+
+An assistant that reads one selected line on request and an assistant that continuously indexes a screen present different privacy choices. A lock icon in the conversation tells you very little about that difference.

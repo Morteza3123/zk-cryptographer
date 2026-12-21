@@ -6,8 +6,7 @@ import vercel from "@astrojs/vercel/serverless";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 
-// Placeholder production URL — swap for the real domain once one is chosen.
-const SITE_URL = "https://zkcryptographer.example";
+const SITE_URL = "https://www.cryptographer.academy";
 
 export default defineConfig({
   site: SITE_URL,

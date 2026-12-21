@@ -1,0 +1,29 @@
+---
+title: "Can AI finally solve P vs NP?"
+category: "Math"
+format: "Analysis"
+excerpt: "Two AI teams reported a breakthrough in a problem with two extra letters. Those letters change what the proof means."
+date: 2026-12-21
+order: 1
+readingTime: "2 min read"
+---
+
+If you saw “AI settles VP versus VNP” and wondered whether someone had just won a million dollars, look closely at the two Vs. They stand for Valiant, the researcher who proposed an algebraic counterpart to one of the biggest questions in computer science.
+
+The [Clay Mathematics Institute](https://www.claymath.org/millennium-problems/) still lists P versus NP as open. So what happened in November?
+
+## Two announcements, one distinction
+
+[Quanta reported on December 3](https://www.quantamagazine.org/updates/transformation/dual-proofs-of-the-longstanding-vp-versus-vnp-conjecture/) that Anthropic and OpenAI had each shared a Lean-checked proof separating VP and VNP. Both announcements concerned the permanent, a quantity associated with a square matrix. The result belongs to a model of computation where the basic steps are arithmetic operations on polynomials.
+
+To see why the distinction matters, picture a school timetable. The principal wants to know whether there is *any* schedule that puts every class in a room without double-booking a teacher. If a colleague hands her a schedule, she can check the rooms and times directly. Finding one from scratch is a different task.
+
+The P versus NP question asks whether every yes-or-no problem whose yes answers have efficiently checkable evidence also has an efficient decision procedure. The algebraic question changes both the object being computed and the rules for counting work. A result in one setting needs a mathematical argument connecting it to the other before it can settle both.
+
+## What to look for in the next headline
+
+My first stop would be the statement the proof checker accepted. Which model does it name? Which operations count? Does the statement match the question in the headline? Those questions take minutes to ask, even when reading the proof itself would take months.
+
+The connection to ZK is close to home. When a verifier accepts a proof about a timetable, it matters whether the circuit checked teacher conflicts, room conflicts, or both. The most consequential omission can fit in a single line.
+
+The [Complexity and NP Relations lesson](/learn/cryptography/complexity-and-np-relations) uses a scheduling puzzle to make that distinction concrete.

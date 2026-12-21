@@ -1,0 +1,33 @@
+---
+title: "What’s new in Noir? A developer’s guide to the 1.0 toolchain"
+category: "ZK Development"
+format: "Dev Update"
+excerpt: "A changed download bundle and stricter trait checks can make the same project behave differently on a fresh runner."
+date: 2026-12-21
+order: 10
+readingTime: "2 min read"
+---
+
+A Noir project builds on a maintainer’s laptop. A fresh CI runner fails before compiling a single circuit. A second runner gets further and reports a trait conflict. It’s tempting to treat both failures as evidence of a language change.
+
+The [Noir migration guide for projects on 1.0.0-rc.0](https://noir-lang.org/docs/migrating_from_rc0) describes two separate changes that can produce exactly this experience. Check the version you are moving to against the [release list](https://github.com/noir-lang/noir/releases), especially if you follow nightly builds.
+
+## Check the downloaded tools first
+
+From rc.2 onward the release bundle uses the `noir-` prefix. A script that builds its own download URL around the older standalone `nargo-` archive can request a file that no longer exists.
+
+The bundle includes companion tools. The migration guide directs users of the old `acvm` command to `noir-execute`. A cached installer can also leave a different version of a companion tool on the runner.
+
+Print `nargo --version` in the build log and compare it with the version you intended to install. Repeat the build once without the tool cache. If the two logs disagree before compilation starts, you have narrowed the investigation considerably.
+
+## When two implementations could overlap
+
+Suppose a library provides a default implementation for every type that supports printing. It also provides a different implementation for every type that supports sorting. Today the project’s printable types and sortable types happen to be disjoint.
+
+The revised trait checks described in the guide can reject that overlap because a type *could* satisfy both conditions. Look for an explicit distinction in the API, such as a wrapper type for the special behavior, rather than relying on which concrete types happen to exist today.
+
+## A practical release check
+
+Run `nargo check` across the workspace, including libraries. Follow with the [Nargo test suite](https://noir-lang.org/docs/reference/nargo_commands) and the project’s usual end-to-end proving and verification tests. Keep formatting changes in a separate diff so reviewers can spot any change to a circuit’s behavior.
+
+For a reproducible upgrade report, record the old and new compiler, backend and package versions next to the test results. “Works on latest” loses most of its meaning the next morning.

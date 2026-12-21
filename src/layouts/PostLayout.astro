@@ -1,4 +1,6 @@
 ---
+import type { CollectionEntry } from "astro:content";
+import PostBadge from "../components/PostBadge.astro";
 import BaseLayout from "./BaseLayout.astro";
 import "katex/dist/katex.min.css";
 
@@ -16,6 +18,7 @@ interface Props {
   title: string;
   description: string;
   category: string;
+  format?: CollectionEntry<"posts">["data"]["format"];
   dateLabel: string;
   readingTime: string;
   ogImage?: string;
@@ -27,6 +30,7 @@ const {
   title,
   description,
   category,
+  format,
   dateLabel,
   readingTime,
   ogImage = "/images/og-square.png",
@@ -67,8 +71,11 @@ const {
       </aside>
     )}
     <div class="course-main">
-      <div class="post-cat-pill">{category}</div>
-      <div class="lesson-title">{title}</div>
+      <div class="post-heading">
+        <span class="post-cat-pill">{category}</span>
+        <PostBadge format={format} />
+      </div>
+      <h1 class="lesson-title">{title}</h1>
       <div class="lesson-meta">{dateLabel} · {readingTime}</div>
       <article class="lesson-article">
         <slot />
@@ -86,3 +93,21 @@ const {
     </div>
   </div>
 </BaseLayout>
+
+<style>
+  .post-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .post-cat-pill { margin-bottom: 0; }
+  .lesson-title { line-height: 1.22; text-wrap: pretty; }
+  .lesson-article :global(a) {
+    color: var(--accent-light);
+    text-underline-offset: 3px;
+  }
+  .lesson-article :global(a:hover) { color: var(--text); }
+  .lesson-article { overflow-wrap: anywhere; }
+</style>
