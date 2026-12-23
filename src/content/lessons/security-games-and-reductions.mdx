@@ -1,0 +1,193 @@
+---
+track: cryptography
+module: "How cryptographers reason"
+lessonNumber: "03"
+title: "Security Games & Reductions"
+duration: "8:46"
+description: "Guess which bag produced a ticket, score your strategy, and use a fair coin to turn a two-ticket test into a one-ticket test. Then compare real and simulated views in zero knowledge."
+order: 3
+youtubeHref: "https://youtu.be/vjauhkdm4rE"
+prevTitle: "Probability for Cryptography"
+prevHref: "/learn/cryptography/probability-for-cryptography"
+nextTitle: "Hardness Assumptions"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import TicketGame from "../../components/figures/TicketGame.astro";
+import StrategyScore from "../../components/figures/StrategyScore.astro";
+import CoinPairs from "../../components/figures/CoinPairs.astro";
+import HybridTickets from "../../components/figures/HybridTickets.astro";
+import TicketReduction from "../../components/figures/TicketReduction.astro";
+import VerifierViews from "../../components/figures/VerifierViews.astro";
+
+**Before you start**, review efficient algorithms in [Cryptography 01 — Complexity & NP Relations](/learn/cryptography/complexity-and-np-relations) and negligible probabilities in [Cryptography 02 — Probability for Cryptography](/learn/cryptography/probability-for-cryptography).
+
+## One ticket. Which bag?
+
+I flip a fair coin to pick a bag. I draw one of its eight tickets uniformly at random. You see only the letter **A**. Which bag would you bet on?
+
+<Figure caption="Fig. 1 — Play the opening round from the video. Choose a bag to reveal the ticket, then draw again for a fresh round.">
+  <TicketGame />
+</Figure>
+
+I picked Bag 1 in the opening round. If you guessed Bag 2, you lost. Was it a bad guess?
+
+Each of the 16 tickets had the same chance of reaching you. Six show an A, and four of those six came from Bag 2. Once you see A, the chance of Bag 2 is $4/6 = 2/3$. You can make the better bet and still lose.
+
+This is a **security game**. I’m the **challenger**. I choose a hidden world and give you an observation. You’re the **adversary**. Here your goal is to guess the world. To judge a strategy, we need to score it across all the possible rounds.
+
+## What counts as a win?
+
+Try one rule. Say Bag 2 if the ticket is A. Otherwise say Bag 1.
+
+- In **Bag 1**, you win on the six tickets that aren’t A.
+- In **Bag 2**, you win on the four tickets that are A.
+
+<Figure caption="Fig. 2 — Green tickets are wins. Change the rule to score all 16 outcomes at once. Try selecting every letter, then try B, C and D together.">
+  <StrategyScore />
+</Figure>
+
+You win $(6+4)/16 = 62.5\%$ of the time. That’s **12.5 percentage points** above a blind guess. So why does the scorecard show an advantage of **25%**?
+
+## Two ways to score a strategy
+
+This time, record how often you **say Bag 2**, even when that answer is wrong. Call those rates $p_1$ and $p_2$ for draws from Bag 1 and Bag 2 respectively. For the A-only rule, $p_1=2/8$ and $p_2=4/8$.
+
+<MathBox label="Distinguishing advantage">
+<div slot="formula">
+
+$$
+\begin{aligned}
+\mathrm{Adv} &= |p_2-p_1| \\
+&= |4/8-2/8| \\
+&= 1/4.
+\end{aligned}
+$$
+
+</div>
+
+A **distinguisher** is a test that tries to tell two worlds apart. We measure its advantage by the absolute difference in the probability of the same answer across those worlds.
+
+</MathBox>
+
+To win, you must say Bag 1 in the first world or Bag 2 in the second. With a fair coin, each world contributes half the weight.
+
+$$
+\begin{aligned}
+\Pr[\text{win}] &= \tfrac12(1-p_1)+\tfrac12 p_2 \\
+&= \tfrac12+\tfrac12(p_2-p_1).
+\end{aligned}
+$$
+
+The sign matters. If you reverse every guess, you win only $37.5\%$ of the time. Your distinguishing advantage stays at $25\%$ because the absolute gap stays the same. Choose the better way to label the answers and your gain over guessing is half the gap.
+
+## How do we cover every strategy?
+
+Always saying Bag 2 gives $p_1=p_2=1$. That test has zero advantage. We already know the A-only test does better, so one unsuccessful test tells us very little.
+
+Now imagine a family of games indexed by a security parameter $\lambda$. Write $X_\lambda$ and $Y_\lambda$ for the two sources. Let $D$ be a randomized polynomial-time test that outputs a bit. We give $D$ the security parameter as well, leaving it implicit below.
+
+<MathBox label="Computational indistinguishability">
+<div slot="formula">
+
+$$
+\begin{gathered}
+p_X = \Pr[D(X_\lambda)=1]\\
+p_Y = \Pr[D(Y_\lambda)=1]\\
+\mathrm{Adv}_D(\lambda)=|p_Y-p_X|
+\end{gathered}
+$$
+
+</div>
+
+The sources are **computationally indistinguishable** if, for every efficient test $D$, this advantage is negligible as $\lambda$ grows. The probabilities include both the draw and the test’s randomness.
+
+</MathBox>
+
+Our original bags fail. Double the number of copies of every ticket, then double it again. The A-only test keeps its $1/4$ advantage forever.
+
+## Why independent draws matter
+
+Let’s start with **two new sources**. Assume we can sample efficiently from either one, and that every efficient test given one mystery sample has negligible advantage. I choose a source once and give you two independent draws from it, with replacement. Can you do better now?
+
+First, see what can go wrong without independence. Compare flipping a fair coin once and copying the result with flipping it twice independently.
+
+<CoinPairs />
+
+Either position alone looks fair in both worlds. But the test “Are the two results different?” says yes with probability zero in the first world and $1/2$ in the second. The pair reveals something that neither position reveals alone.
+
+## Change one ticket at a time
+
+Suppose you have a two-ticket machine. Run it in three worlds. On the left, both draws come from Bag 1. On the right, both come from Bag 2. In the middle, draw first from Bag 2 and then from Bag 1. That middle world is a **hybrid**.
+
+<Figure caption="Fig. 3 — The numbers label the sources for you. The machine sees only the tickets. Move the middle rate, even beyond the two endpoints. Can both gaps fall below 10 points?">
+  <HybridTickets />
+</Figure>
+
+Call the machine’s probabilities of answering Bag 2 in these worlds $L$, $M$ and $R$. The numbers in the diagram are illustrative. With $L=30\%$ and $R=50\%$, the total gap is 20 percentage points. Even if I hide $M$, we know
+
+$$|R-L|\leq |M-L|+|R-M|.$$
+
+At least one step must cover 10 points or more. That’s the **hybrid argument**. But if you hand me just one mystery ticket, how do I know which step to use?
+
+## Build a one-ticket machine
+
+I don’t have to choose the better step. I flip my own independent fair coin.
+
+- **Heads.** Put the mystery ticket first. Draw a fresh second ticket from Bag 1.
+- **Tails.** Draw a fresh first ticket from Bag 2. Put the mystery ticket second.
+
+I give the pair to your machine and repeat its answer. I can do all of this without knowing where the mystery ticket came from.
+
+<Figure caption="Fig. 4 — Follow the gold outline across each row. Each column gives the two equally likely worlds for one source of the mystery ticket. Change the hybrid rate and watch the two means move together.">
+  <TicketReduction />
+</Figure>
+
+If the mystery ticket came from Bag 1, the machine sees the left or hybrid world. It answers Bag 2 with probability $(30\%+40\%)/2=35\%$. If it came from Bag 2, it sees the hybrid or right world, giving $45\%$.
+
+<MathBox label="Why the middle term disappears">
+<div slot="formula">
+
+$$
+\begin{aligned}
+q_1 &= (L+M)/2,\\
+q_2 &= (M+R)/2,\\
+|q_2-q_1| &= |R-L|/2.
+\end{aligned}
+$$
+
+</div>
+
+The same $M$ enters both averages with the same weight. It cancels when we subtract, whatever its value.
+
+</MathBox>
+
+This construction is a **reduction**. Any efficient two-ticket machine with advantage $\varepsilon(\lambda)$ would give us an efficient one-ticket machine with advantage $\varepsilon(\lambda)/2$. The extra work is one coin flip and one fresh draw.
+
+Half a non-negligible advantage is still non-negligible. Otherwise, doubling it would make the original advantage negligible too. A two-ticket machine with non-negligible advantage would therefore give us a one-ticket machine that contradicts our assumption. The two worlds remain computationally indistinguishable with two independent draws.
+
+## What does the verifier learn?
+
+Return to the claim “I’m over 18.” Fix a true public statement $x$, a verifier and its auxiliary input. In the real world, a prover uses a private witness $w$, such as a signed credential containing a birth date. The verifier’s view includes its input, random coins and the messages it receives.
+
+In the other world, an efficient simulator produces a view using the public statement and the verifier’s auxiliary input, without receiving the witness.
+
+<Figure caption="Fig. 5 — Give the test one view at a time. Ask how often it answers “real” when the view comes from each source.">
+  <VerifierViews />
+</Figure>
+
+**Computational zero knowledge** requires that for each efficient verifier there is an efficient simulator such that every efficient test has only negligible distinguishing advantage between these views. The simulator can depend on the verifier. It must work across tests and valid statement–witness pairs.
+
+For example, suppose a test detects a birth-date field in every real transcript and in no simulated transcript. Its gap is $1-0=1$. That single test rules out this particular simulator. A different simulator would still have to meet the full definition.
+
+<KeyTakeaways>
+
+- **Which worlds are being compared?** Fix what the test sees and which answer you count.
+- **What changes between worlds?** A hybrid isolates one change at a time.
+- **What would a successful test imply?** A reduction converts that test into a strategy for the game you assumed was secure.
+
+</KeyTakeaways>
+
+We assumed the one-ticket game was secure. Where do assumptions like that come from? Next up, **Hardness Assumptions**.

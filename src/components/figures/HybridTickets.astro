@@ -1,0 +1,72 @@
+---
+const worlds = [
+  { name:"Left", tickets:[1,1], rate:30 },
+  { name:"Hybrid", tickets:[2,1], rate:40 },
+  { name:"Right", tickets:[2,2], rate:50 }
+];
+---
+<div class="hybrid" data-hybrid>
+  <strong>How often does the machine say Bag 2?</strong>
+  <div class="worlds">
+    {worlds.map(({name,tickets,rate})=>(
+      <div class="world">
+        <b>{name}</b>
+        <div class="pair">
+          {tickets.map(n=><span class:list={{purple:n===2}} aria-label={"Draw from Bag "+n}>{n}</span>)}
+        </div>
+        <div class="meter"><div style={"height:"+rate+"%"}></div></div>
+        <strong>{rate}%</strong>
+      </div>
+    ))}
+  </div>
+  <label for="middle-rate">Hybrid answer rate</label>
+  <input id="middle-rate" type="range" min="0" max="100" value="40" step="1" />
+  <div class="results" aria-live="polite">
+    <span>First gap<b>10 pts</b></span>
+    <span>Second gap<b>10 pts</b></span>
+    <span>End to end<b>20 pts</b></span>
+  </div>
+  <button type="button">Reset to 40%</button>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-hybrid]").forEach(panel=>{
+    const slider=panel.querySelector("input")!;
+    const bar=panel.querySelector<HTMLElement>(".world:nth-child(2) .meter div")!;
+    const label=panel.querySelector(".world:nth-child(2) strong")!;
+    const [left,right]=panel.querySelectorAll(".results b");
+    function update(){
+      const m=slider.valueAsNumber;
+      bar.style.height=label.textContent=m+"%";
+      slider.setAttribute("aria-valuetext",m+" percent");
+      left.textContent=Math.abs(m-30)+" pts";
+      right.textContent=Math.abs(50-m)+" pts";
+    }
+    slider.addEventListener("input",update);
+    panel.querySelector("button")!.addEventListener("click",()=>{slider.value="40";update()});
+    update();
+  });
+</script>
+<style>
+  .hybrid { margin:auto; max-width:490px; text-align:center; font-size:.95rem; line-height:1.45; container-type:inline-size; }
+  .worlds,.results { display:grid; grid-template-columns:repeat(3,1fr); gap:.45rem; margin:1.1rem 0; }
+  .world { color:#85d2ff; }
+  .world:nth-child(2) { color:#ffcf70; }
+  .world:last-child { color:#d5afff; }
+  .pair { display:flex; justify-content:center; gap:.22rem; margin:.5rem 0 .8rem; }
+  .pair span { color:#85d2ff; background:#102639; border:1px solid; border-bottom:3px dashed; border-radius:5px; width:2rem; padding:.32rem 0; font:bold 1rem monospace; }
+  .pair .purple { color:#d5afff; background:#2c2042; }
+  .meter { position:relative; height:102px; width:55%; margin:0 auto .42rem; border-radius:5px; overflow:hidden; background:#192737; }
+  .meter div { position:absolute; bottom:0; width:100%; background:currentColor; border-radius:4px 4px 0 0; }
+  .world strong,.results b { font-size:1.15rem; display:block; }
+  label { color:#ffcf70; font-weight:600; }
+  input { display:block; width:96%; margin:0 auto; height:40px; cursor:pointer; accent-color:#ffcf70; }
+  .results { margin:.45rem 0; color:var(--muted); font-size:.83rem; }
+  .results b { color:#fff; }
+  button { background:none; color:#85d2ff; font:inherit; font-size:.88rem; border:none; cursor:pointer; text-decoration:underline; text-underline-offset:4px; min-height:44px; }
+  @container (max-width:360px) {
+    .worlds,.results { gap:.18rem; }
+    .pair span { width:1.55rem; }
+    .results { font-size:.74rem; }
+    .results b { font-size:.99rem; }
+  }
+</style>

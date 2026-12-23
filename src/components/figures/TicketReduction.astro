@@ -1,0 +1,83 @@
+---
+const paths = [
+  { flip:"Heads", pairs:[[1,1],[2,1]], labels:["Left","Hybrid"] },
+  { flip:"Tails", pairs:[[2,1],[2,2]], labels:["Hybrid","Right"] }
+];
+---
+<div class="reduction">
+  <div class="grid">
+    <div class="heading">Coin</div>
+    <div class="heading blue">From Bag 1</div>
+    <div class="heading purple">From Bag 2</div>
+    {paths.map(({flip,pairs,labels},row)=>(
+      <>
+        <div class="coin">{flip}<small>½</small></div>
+        {pairs.map((pair,col)=>(
+          <div class="case">
+            <div class="pair">
+              {pair.map((n,i)=>(
+                <span class:list={[n===1?"blue":"purple",{mystery:i===row}]}
+                      aria-label={(i===row?"Mystery":"Fresh")+" ticket from Bag "+n}>{n}</span>
+              ))}
+            </div>
+            {labels[col]}
+          </div>
+        ))}
+      </>
+    ))}
+  </div>
+  <div class="legend"><span></span> Mystery ticket</div>
+  <label for="reduction-rate">Hybrid answer rate <b>40%</b></label>
+  <input type="range" id="reduction-rate" min="0" max="100" step="1" value="40" />
+  <div class="grid averages">
+    <div>Mean</div>
+    <div class="blue"><small>(30 + <em>40</em>) / 2</small><strong>35%</strong></div>
+    <div class="purple"><small>(<em>40</em> + 50) / 2</small><strong>45%</strong></div>
+  </div>
+  <output aria-live="polite">45% − 35% = 10 points</output>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>(".reduction").forEach(panel=>{
+    const slider=panel.querySelector("input")!;
+    const terms=panel.querySelectorAll("em");
+    const [first,second]=panel.querySelectorAll("strong");
+    function update(){
+      const m=slider.valueAsNumber;
+      const a=(30+m)/2, b=(m+50)/2;
+      slider.setAttribute("aria-valuetext",m+" percent");
+      panel.querySelector("label b")!.textContent=m+"%";
+      terms.forEach(t=>t.textContent=String(m));
+      first.textContent=a+"%";
+      second.textContent=b+"%";
+      panel.querySelector("output")!.value=b+"% − "+a+"% = "+(b-a)+" points";
+    }
+    slider.addEventListener("input",update);
+    update();
+  });
+</script>
+<style>
+  .reduction { max-width:490px; margin:auto; text-align:center; font-size:.93rem; line-height:1.4; container-type:inline-size; font-variant-numeric:tabular-nums; }
+  .grid { display:grid; grid-template-columns:.64fr 1fr 1fr; align-items:center; gap:.94rem .35rem; }
+  .blue { color:#85d2ff; }
+  .purple { color:#d5afff; }
+  .heading,.coin { font-weight:650; }
+  .case,small { font-size:.85rem; }
+  small { display:block; }
+  .pair,.legend { display:flex; align-items:center; justify-content:center; gap:.45rem; }
+  .pair { margin-bottom:.44rem; }
+  .pair span { width:2.05rem; font:bold 1rem monospace; border:1px solid; border-bottom:3px dashed; border-radius:5px; padding:.45rem 0; background:#102639; }
+  .pair .purple { background:#2c2042; }
+  .mystery,.legend span { outline:2px solid #ffcf70; outline-offset:2px; }
+  .legend span { width:.58rem; height:.58rem; border-radius:2px; }
+  .legend { margin:1.1rem 0; gap:.7rem; color:#ffcf70; font-size:.85rem; }
+  label { display:block; padding-top:1rem; border-top:1px solid var(--card-border); }
+  label b, em { font-style:normal; color:#ffcf70; }
+  input { width:95%; cursor:pointer; accent-color:#ffcf70; height:38px; margin:0 auto; }
+  strong { font-size:1.18rem; }
+  output { display:block; color:#8be4b2; font-weight:bold; margin-top:1rem; font-size:1.04rem; }
+  @container (max-width:375px) {
+    .grid { grid-template-columns:.54fr 1fr 1fr; font-size:.8rem; gap:.85rem .18rem; }
+    .pair span { width:1.55rem; }
+    .averages small { font-size:.75rem; }
+  }
+</style>

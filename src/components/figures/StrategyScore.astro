@@ -1,0 +1,83 @@
+---
+const bags = ["AABBCCDD","AAAABBCD"];
+---
+<div class="strategy" data-strategy>
+  <fieldset>
+    <legend>Guess Bag 2 for these letters</legend>
+    <div class="options">
+      {Array.from("ABCD",l => <label><input type="checkbox" value={l} checked={l==="A"}/>{l}</label>)}
+    </div>
+    <small>For every other letter, guess Bag 1.</small>
+  </fieldset>
+  {bags.map((bag,i) => (
+    <div class="row">
+      <div class="heading"><b>Bag {i+1}</b><span>{i?4:6} wins</span></div>
+      <div class="strip">
+        {Array.from(bag, l => <span class:list={{won:(l==="A")===(i===1)}}>{l}</span>)}
+      </div>
+      <small>Guess Bag 2 on <b>{i?4:2}/8</b> draws</small>
+    </div>
+  ))}
+  <output aria-live="polite">
+    <span>Wins<strong>10 / 16</strong></span>
+    <span>Win rate<strong>62.5%</strong></span>
+    <span>Advantage<strong>25%</strong></span>
+  </output>
+  <button type="button">Reset to A only</button>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-strategy]").forEach(panel => {
+    const choices = panel.querySelectorAll<HTMLInputElement>("input");
+    const rows = panel.querySelectorAll<HTMLElement>(".row");
+    const [wins,rate,gap] = panel.querySelectorAll("output strong");
+    function score() {
+      const bag2 = new Set(Array.from(choices).filter(c=>c.checked).map(c=>c.value));
+      const counts = Array.from(rows,(row,i) => {
+        let n = 0;
+        row.querySelectorAll(".strip span").forEach(ticket => {
+          const guess = bag2.has(ticket.textContent!) ? 1 : 0;
+          n += guess;
+          ticket.classList.toggle("won",guess===i);
+          ticket.setAttribute("aria-label",ticket.textContent + (guess===i ? ", win" : ", loss"));
+        });
+        row.querySelector(".heading span")!.textContent = (i ? n : 8-n) + " / 8 wins";
+        row.querySelector("small b")!.textContent = n+"/8";
+        return n;
+      });
+      const total = 8-counts[0]+counts[1];
+      wins.textContent = total+" / 16";
+      rate.textContent = total*6.25+"%";
+      gap.textContent = Math.abs(counts[1]-counts[0])*12.5+"%";
+    }
+    panel.addEventListener("change",score);
+    panel.querySelector("button")!.addEventListener("click",()=>{
+      choices.forEach(c=>c.checked=c.value==="A");
+      score();
+    });
+    score();
+  });
+</script>
+<style>
+  .strategy { max-width:480px; margin:auto; text-align:center; line-height:1.45; font-size:.94rem; container-type:inline-size; }
+  fieldset { padding:0; margin:0; border:0; min-width:0; }
+  legend { font-weight:650; margin:0 auto .8rem; }
+  .options,.strip,output { display:grid; grid-template-columns:repeat(4,1fr); gap:.42rem; }
+  label { display:flex; align-items:center; justify-content:center; gap:.34rem; background:var(--card); border:1px solid var(--card-border); border-radius:7px; min-height:44px; cursor:pointer; }
+  label:has(:checked) { color:#ffcf70; border-color:currentColor; }
+  input { accent-color:#ffcf70; width:1rem; height:1rem; margin:0; }
+  small { display:block; margin-top:.4rem; font-size:.85rem; color:var(--muted); }
+  .row { text-align:left; margin:1.18rem 0; color:#85d2ff; }
+  .row + .row { color:#d5afff; }
+  .heading { display:flex; justify-content:space-between; margin-bottom:.38rem; }
+  .strip { grid-template-columns:repeat(8,1fr); }
+  .strip span { text-align:center; background:#192737; color:#c1ccda; padding:.52rem 0; font:bold 1.06rem monospace; border-radius:4px; border-bottom:2px dashed #506783; }
+  .strip .won { background:#8be4b2; color:#0a281c; border-bottom:2px solid #39b878; }
+  output { padding:1rem 0 .5rem; border-top:1px solid var(--card-border); grid-template-columns:repeat(3,1fr); font-size:.88rem; }
+  output strong { display:block; font-size:1.22rem; color:#ffcf70; }
+  button { background:none; color:#85d2ff; font:inherit; font-size:.88rem; border:none; cursor:pointer; text-decoration:underline; text-underline-offset:4px; min-height:44px; }
+  @container (max-width:350px) {
+    .strip,.options,output {gap:.21rem}
+    output {font-size:.77rem}
+    output strong {font-size:1.02rem}
+  }
+</style>

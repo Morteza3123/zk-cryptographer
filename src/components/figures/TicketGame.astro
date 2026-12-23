@@ -1,0 +1,72 @@
+---
+const bags = ["AABBCCDD", "AAAABBCD"];
+---
+<div class="game" data-game>
+  <div class="bags">
+    {bags.map((bag,i) => (
+      <div class="bag">
+        <b>Bag {i+1}</b>
+        <div class="tickets">{Array.from(bag, k => <span>{k}</span>)}</div>
+      </div>
+    ))}
+  </div>
+  <div class="draw">Your ticket <strong>A</strong></div>
+  <div class="actions">
+    <button type="button">Bag 1</button>
+    <button type="button">Bag 2</button>
+    <button type="button" hidden>Draw again</button>
+  </div>
+  <output aria-live="polite">Which bag did it come from?</output>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-game]").forEach(game => {
+    const tickets = game.querySelectorAll<HTMLElement>(".tickets span");
+    const [first, second, again] = game.querySelectorAll("button");
+    const result = game.querySelector("output")!;
+    const face = game.querySelector("strong")!;
+    // Start with the video’s reveal. Each replay samples one of 16 equally likely slots.
+    let index = 0;
+    [first,second].forEach((button,guess) => {
+      button.addEventListener("click", () => {
+        const source = Math.floor(index / 8);
+        tickets[index].classList.add("picked");
+        result.value = (source === guess ? "Correct! " : "Missed this one. ") +
+          "The " + face.textContent + " came from Bag " + (source+1) + ".";
+        first.hidden = second.hidden = true;
+        again.hidden = false;
+        again.focus({preventScroll:true});
+      });
+    });
+    again.addEventListener("click", () => {
+      tickets[index].classList.remove("picked");
+      index = Math.floor(Math.random()*tickets.length);
+      face.textContent = tickets[index].textContent;
+      first.hidden = second.hidden = false;
+      again.hidden = true;
+      result.value = "Which bag did it come from?";
+      first.focus({preventScroll:true});
+    });
+  });
+</script>
+<style>
+  .game { max-width: 500px; margin: auto; text-align: center; container-type:inline-size; line-height:1.4; }
+  .bags, .tickets, .actions { display:grid; gap:.55rem; grid-template-columns:repeat(2,1fr); }
+  .bag, button:first-child { color:#85d2ff; }
+  .bag + .bag, button:nth-child(2) { color:#d5afff; }
+  .bag b { font-size:.95rem; display:inline-block; border:2px solid; border-bottom:0; border-radius:2rem 2rem 0 0; padding:.2rem 1rem 0; }
+  .tickets { grid-template-columns:repeat(4,1fr); border:2px solid; border-top-width:5px; border-radius:6px 6px 1.35rem 1.35rem; padding:.85rem .6rem; }
+  .tickets span, .draw strong { font:bold 1.14rem monospace; border-radius:5px; background:#192737; padding:.48rem 0; border-bottom:2px dashed #567389; }
+  .draw { display:flex; align-items:center; justify-content:center; gap:.85rem; margin:1.3rem 0; font-weight:600; font-size:1rem; }
+  .draw strong, .picked { color:#231800; background:#ffcf70; border-color:#af7926; }
+  .tickets .picked { background:#ffcf70; border-color:#af7926; }
+  .draw strong { font-size:1.55rem; padding:.55rem 1.2rem; transform:rotate(-6deg); }
+  button { cursor:pointer; font:inherit; font-weight:600; font-size:.94rem; min-height:44px; border:1px solid; background:var(--card); border-radius:8px; }
+  button:hover, button:focus-visible { background:#213046; }
+  button:last-child { grid-column:span 2; color:#ffcf70; }
+  output { display:block; font-size:.91rem; margin-top:.8rem; }
+  @container (max-width:380px) {
+    .bags, .tickets { gap:.25rem; }
+    .tickets { padding:.68rem .3rem; }
+    .tickets span { font-size:.96rem; }
+  }
+</style>

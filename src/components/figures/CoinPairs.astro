@@ -1,0 +1,21 @@
+<table aria-label="Probability of each pair under the two experiments">
+  <thead><tr><th scope="col">Pair</th><th scope="col">Copy one flip</th><th scope="col">Flip twice</th></tr></thead>
+  <tbody>
+    {["HH","HT","TH","TT"].map(pair => (
+      <tr class:list={{different: pair[0]!==pair[1]}}>
+        <th scope="row">
+          {Array.from(pair,k=><span class:list={{tails:k==="T"}}>{k}</span>)}
+        </th>
+        <td>{pair[0]===pair[1]?"1/2":"0"}</td><td>1/4</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+<style>
+  table { width:100%; max-width:500px; margin:1.6rem auto; font-size:.94rem; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th,td { text-align:center; padding:.52rem .22rem; border-bottom:1px solid var(--card-border); }
+  thead th { font-weight:600; font-size:.89rem; color:var(--muted); }
+  span { display:inline-grid; place-items:center; width:1.72rem; height:1.72rem; margin:0 .1rem; color:#ffcf70; background:#362812; border:1px solid; border-radius:50%; font:600 .86rem monospace; }
+  .tails { color:#85d2ff; background:#102639; }
+  .different { background:#101e30; color:#a4daff; font-weight:600; }
+</style>

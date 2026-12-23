@@ -162,6 +162,7 @@ export const lessonManifest: Record<string, LessonModule[]> = {
       items: [
         { num: "01", title: "Complexity & NP Relations", duration: "13:53", slug: "complexity-and-np-relations" },
         { num: "02", title: "Probability for Cryptography", duration: "8:36", slug: "probability-for-cryptography" },
+        { num: "03", title: "Security Games & Reductions", duration: "8:46", slug: "security-games-and-reductions" },
       ],
     },
   ],
