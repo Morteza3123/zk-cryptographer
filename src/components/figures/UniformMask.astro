@@ -1,0 +1,65 @@
+---
+const elements = ["1", "g", "g²", "g³", "g⁴"];
+const initial = 1;
+---
+<div class="mask-demo" data-masks>
+  <div role="group" aria-label="Choose Alice’s message">
+    <strong>Choose Alice’s message m</strong>
+    <div class="strip choices">
+      {elements.map((symbol, i) =>
+        <button aria-pressed={i === initial ? "true" : "false"} type="button">{symbol}</button>
+      )}
+    </div>
+  </div>
+  <div class="legend">Five equally likely masks R</div>
+  <div class="strip">
+    {elements.map((symbol,i) => <span data-power={i}>{symbol}</span>)}
+  </div>
+  <div class="strip arrows" aria-hidden="true">
+    {elements.map(() => <div>↓</div>)}
+  </div>
+  <div class="strip products">
+    {elements.map((_,i) => {
+      const j = (initial+i) % elements.length;
+      return <span data-power={j}>{elements[j]}</span>;
+    })}
+  </div>
+  <div class="legend">Products m · R</div>
+  <div role="status" class="finding">g · g⁴ = 1. Exactly one mask gives 1.</div>
+  <strong>Each output has probability 1/5</strong>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-masks]").forEach(panel => {
+    const buttons = Array.from(panel.querySelectorAll("button"));
+    const cells = panel.querySelectorAll<HTMLElement>(".products span");
+    const finding = panel.querySelector<HTMLElement>(".finding")!;
+    const values = buttons.map(b => b.textContent);
+    buttons.forEach((button,m) => button.addEventListener("click", () => {
+      buttons.forEach((b,j) => b.setAttribute("aria-pressed", String(j === m)));
+      cells.forEach((cell,r) => {
+        const product = (m + r) % values.length;
+        cell.dataset.power = String(product);
+        cell.textContent = values[product];
+        if (product === 0) finding.textContent = values[m]+" · "+values[r]+" = 1. Exactly one mask gives 1.";
+      });
+    }));
+  });
+</script>
+<style>
+  .mask-demo { max-width:470px; margin:auto; font-size:.96rem; text-align:center; line-height:1.5; }
+  .strip { display:grid; grid-template-columns:repeat(5,1fr); gap:clamp(3px,1vw,10px); }
+  .choices { margin:.65rem 0 1.3rem; }
+  button,.strip span { display:grid; place-items:center; padding:0; color:#d6e3f5; font:1.32rem Georgia,serif; min-height:46px; border:1px solid #526a85; border-radius:7px; background:#101e32; }
+  button { cursor:pointer; }
+  button:hover,button:focus-visible { border-color:white; }
+  button[aria-pressed="true"] { background:#ffcf70; color:#141922; border-color:#ffcf70; }
+  .strip [data-power] { border-color:currentColor; }
+  .strip [data-power="0"] { color:#ffcf70; background:#392b13; }
+  .strip [data-power="1"] { color:#85d2ff; }
+  .strip [data-power="2"] { color:#d5afff; }
+  .strip [data-power="3"] { color:#8ce8ba; }
+  .strip [data-power="4"] { color:#ffa4ab; }
+  .arrows { color:var(--muted); font-size:1.25rem; }
+  .legend { color:var(--muted); margin:.36rem 0; font-size:.86rem; }
+  .finding { color:#ffcf70; margin:1rem 0 .32rem; }
+</style>

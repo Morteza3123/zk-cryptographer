@@ -1,0 +1,53 @@
+---
+const questions = [
+  { prompt: "Given g, A, B and T, which world produced T?", answer: "DDH", why: "The answer is one bit. You’re comparing two distributions." },
+  { prompt: "Given g and A, what is Alice’s exponent a?", answer: "DL", why: "The answer is a number modulo the group order." },
+  { prompt: "Given g, A and B, what shared element do Alice and Bob form?", answer: "CDH", why: "The answer is the group element gᵃᵇ." },
+];
+const options = ["DL", "CDH", "DDH"];
+---
+<div class="quiz" data-exchange>
+  <div class="exchange">
+    <div>Alice<b>A = g<sup>a</sup></b></div>
+    <div class="middle"><span>Public exchange</span><div class="arrows" aria-hidden="true">⟶<br/>⟵</div></div>
+    <div>Bob<b>B = g<sup>b</sup></b></div>
+  </div>
+  {questions.map(({ prompt, answer, why }, i) => (
+    <div class="question" data-answer={answer} data-why={why} role="group" aria-labelledby={"challenge-"+i}>
+      <div id={"challenge-"+i}>{prompt}</div>
+      <div class="answers">
+        {options.map(option => <button type="button" aria-pressed="false">{option}</button>)}
+      </div>
+      <div class="feedback" role="status"></div>
+    </div>
+  ))}
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-exchange] .question").forEach(question => {
+    const buttons = question.querySelectorAll("button");
+    const feedback = question.querySelector<HTMLElement>(".feedback")!;
+    buttons.forEach(button => button.addEventListener("click", () => {
+      const correct = button.textContent === question.dataset.answer;
+      buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      question.classList.toggle("correct", correct);
+      feedback.textContent = (correct ? "Correct. " : "Try again. ") + question.dataset.why;
+    }));
+  });
+</script>
+<style>
+  .quiz { max-width:540px; margin:auto; text-align:center; line-height:1.5; font-size:.97rem; }
+  .exchange,.answers { display:flex; align-items:center; justify-content:center; gap:clamp(.4rem,3vw,1.4rem); }
+  .exchange { padding:.3rem 0 1.2rem; color:#85d2ff; font-weight:600; }
+  .exchange > div:last-child { color:#d5afff; }
+  .exchange b { display:block; font:italic 1.2rem Georgia,serif; white-space:nowrap; }
+  .middle { font-size:.8rem; max-width:9em; color:var(--muted); }
+  .arrows { color:#ffcf70; font:1.6rem/.58 sans-serif; padding-top:.4rem; }
+  .question { border-top:1px solid var(--card-border); padding:1rem 0; --answer:#ffcf70; }
+  .correct { --answer:#8ce8ba; }
+  .answers { gap:.5rem; margin-top:.7rem; }
+  button { min-height:44px; width:5rem; font:600 .95rem monospace; color:#cbd9ec; background:#101e32; border:1px solid #536983; border-radius:7px; cursor:pointer; }
+  button:hover,button:focus-visible { border-color:white; }
+  button[aria-pressed="true"] { color:var(--answer); border-color:currentColor; background:#1a2c3a; }
+  .feedback { color:var(--answer); font-size:.92rem; }
+  .feedback:not(:empty) { margin-top:.65rem; }
+</style>

@@ -1,0 +1,181 @@
+---
+track: cryptography
+module: "How cryptographers reason"
+lessonNumber: "04"
+title: "Hardness Assumptions"
+duration: "9:00"
+description: "When Alice hides a message, which step depends on Diffie–Hellman and which follows from the group law? Match three challenges to their answers, then try every mask in a group of five elements."
+order: 4
+youtubeHref: "https://youtu.be/eSOhzQm9Om0"
+prevTitle: "Security Games & Reductions"
+prevHref: "/learn/cryptography/security-games-and-reductions"
+nextTitle: "Idealized Models"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import ExchangeQuiz from "../../components/figures/ExchangeQuiz.astro";
+import UniformMask from "../../components/figures/UniformMask.astro";
+import ProofRoles from "../../components/figures/ProofRoles.astro";
+
+**Before you start**, review [Math 04 — Modular Arithmetic](/learn/math/modular-arithmetic), [Math 11 — Groups & Cyclic Groups](/learn/math/groups-cyclic-groups) and [Cryptography 03 — Security Games & Reductions](/learn/cryptography/security-games-and-reductions).
+
+## Did we ever prove that one ticket was secure?
+
+Last time, I picked a bag and gave you two tickets. We proved that **if** a single draw hides the source, then two independent draws from that source hide it too, provided we can efficiently sample from either bag.
+
+Now look at the original bags. An A appears on two of the eight tickets in Bag 1 and four of the eight in Bag 2. Just asking “Did I get an A?” gives a distinguishing advantage of $4/8-2/8=1/4$.
+
+How can the proof be right when the bags are so easy to tell apart? The proof gave us an implication. The original bags fail its starting condition.
+
+## What goes after “if”?
+
+A **hardness assumption** describes a challenge and places a limit on how well efficient algorithms can do as the security parameter $\lambda$ grows. To read one, find how the challenger samples an instance, what the algorithm sees and what counts as success.
+
+<MathBox label="Two ways to score a game">
+<div slot="formula">
+
+$$
+\begin{aligned}
+\text{Search}\; &\Pr[\text{win}]\\
+\text{Decision}\; &|p_1-p_0|
+\end{aligned}
+$$
+
+</div>
+
+In a search game, the assumption may say that every efficient algorithm has negligible success probability. In a decision game, $p_i$ is the probability that a test says “yes” in world $i$. We ask that the gap be negligible. A blind guess can already pick the right world half the time.
+
+</MathBox>
+
+The probabilities include the challenger’s randomness and the algorithm’s own coins. A long history of scrutiny can give us confidence in an assumption. It still belongs on the **if** side of the proof.
+
+## Same modulus, different questions
+
+Suppose I choose two large distinct primes $p$ and $q$ and publish $N=pq$. Keep that same $N$ on the board.
+
+- **Factoring.** I give you $N$ and ask for its two prime factors.
+- **RSA inversion.** I also give you a valid public exponent $e$ and $y=x^e\bmod N$, where $x$ was sampled uniformly from the invertible residues modulo $N$. I ask for $x$.
+
+Both questions mention $N$. The second gives you extra inputs and specifies a different answer. When a proof cites RSA inversion, keep that precise name in your notes.
+
+## One exchange, three challenges
+
+Let $G$ be a cyclic group of prime order $p$ with generator $g$. Alice and Bob independently choose uniform exponents $a,b\in\mathbb Z_p$ and publish $A=g^a$ and $B=g^b$. They can each form the same group element.
+
+$$
+B^a=(g^b)^a=g^{ab}=(g^a)^b=A^b.
+$$
+
+Now imagine I ask for one of three things.
+
+- **Discrete logarithm (DL).** Given $g,A$, return the exponent $a$.
+- **Computational Diffie–Hellman (CDH).** Given $g,A,B$, return the shared element $g^{ab}$.
+- **Decisional Diffie–Hellman (DDH).** Given $g,A,B,T$, decide whether $T$ came from the shared-value distribution or was sampled independently and uniformly from $G$.
+
+<Figure caption="Fig. 1 — Match each request to a challenge. Pay attention to what you receive and what type of answer you owe.">
+  <ExchangeQuiz />
+</Figure>
+
+For DDH the challenger asks you to distinguish **distributions**. Even an independently sampled $T$ can happen to equal $g^{ab}$. The score comes from the gap in answer rates over many rounds.
+
+## Where Alice’s proof uses DDH
+
+Alice wants to hide one group element $m$. She sends $C=m\cdot B^a$. Bob knows $b$, so he can remove the mask by computing $C\cdot(A^b)^{-1}$. An observer sees the public values and $C$.
+
+Fix a candidate message $m$. Imagine replacing the shared mask with a fresh uniform $R\in G$ independent of everything else.
+
+<MathBox label="Step 1 · Change the observer’s view">
+<div slot="formula">
+
+$$
+\begin{gathered}
+(A,B,m\cdot g^{ab})\\
+\Downarrow\;\text{DDH}\\
+(A,B,m\cdot R)
+\end{gathered}
+$$
+
+</div>
+
+Given a DDH challenge $(g,A,B,T)$, we can construct $(A,B,m\cdot T)$. In one world we have the first view. In the other we have the second. Any efficient test that distinguishes those views would distinguish the DDH worlds with the same advantage.
+
+</MathBox>
+
+That’s where **DDH** enters. We still need to explain why the second view hides the message. Try changing $m$ in the example below. Watch where the identity element $1$ lands.
+
+<Figure caption="Fig. 2 — Each column is one equally likely mask. Changing the message moves the products around, but each possible result still appears exactly once.">
+  <UniformMask />
+</Figure>
+
+<MathBox label="Step 2 · Count the masks">
+<div slot="formula">
+
+$$
+\begin{gathered}
+\Pr[mR=y]\\
+=\Pr[R=m^{-1}y]\\
+=\frac{1}{|G|}.
+\end{gathered}
+$$
+
+</div>
+
+For any fixed message $m$ and desired output $y$, exactly one mask works. Multiplication by $m$ permutes the group. This part follows directly from the group law.
+
+</MathBox>
+
+Now compare two candidate messages. Move from the real view for $m_0$ to its random-mask view. That distribution is identical for $m_1$. Move back to the real view for $m_1$. By the hybrid argument from the previous lesson, the two negligible gaps add to a negligible gap. This argument covers a single message with a fresh mask.
+
+## What else does the challenger give you?
+
+In some ZK systems, many public parameters depend on the same hidden field element $\tau$. Suppose the public list is
+
+$$
+g,\quad g^\tau,\quad g^{\tau^2},\quad\ldots,\quad g^{\tau^q}.
+$$
+
+There are $q+1$ entries, counting $g$. The algorithm sees the whole list. In a **q-type assumption**, $q$ controls the size of the challenge.
+
+In one formulation of **q-Strong Diffie–Hellman (q-SDH)** in a prime-order group, a valid answer is a pair
+
+$$
+\left(c,\;g^{1/(\tau+c)}\right),
+\qquad \tau+c\ne 0.
+$$
+
+The algorithm chooses $c\in\mathbb Z_p$. The fraction means a multiplicative inverse modulo $p$, the group order. The nonzero condition makes that inverse well defined. The game specifies both the full list you receive and the part of the answer you choose.
+
+## Does copying a public value show knowledge?
+
+I can copy Alice’s $A$ onto the board. Have I shown that I know $a$? Anyone can copy the public value. A proof of knowledge needs a more precise meaning for **knows**.
+
+Take the public input $x=A$ and witness $w=a$. The relation checks $R(x,w)=1$ exactly when $g^w=x$. How can a security proof express knowledge while keeping the witness private?
+
+<Figure caption="Fig. 3 — In a zero-knowledge proof of knowledge, the verifier and the extractor have different jobs. The extractor is part of the security argument.">
+  <ProofRoles />
+</Figure>
+
+An **extractor** is an algorithm in the proof. Given the specified access to a sufficiently successful prover, it must produce a valid witness under the conditions of the definition. A verifier seeing a single interaction need never receive that witness.
+
+Some arguments additionally rely on a **knowledge assumption**. For example, suppose an algorithm receives $g,h$ with $h=g^a$ and produces a related pair $(g^r,h^r)$. A knowledge-of-exponent assumption can posit an extractor associated with that algorithm that recovers the common exponent $r$ under specified conditions. The extractor’s access matters. Having the two public outputs alone gives no such guarantee.
+
+## What rules does the proof use?
+
+A **model** sets the rules for how algorithms interact with the objects in a proof. Switch to additive notation and imagine receiving two group elements $P$ and $Q$.
+
+- **Generic group model.** You see consistent random labels for elements. You can compare labels and ask a service to add the elements. It returns the label for $P+Q$.
+- **Algebraic group model.** You can inspect the actual representations. When you output a group element, you also supply coefficients expressing it in terms of elements you received. For instance, $U=2P+Q$ comes with $(2,1)$.
+
+Return to Alice’s message. The switch from $m\cdot g^{ab}$ to $m\cdot R$ used DDH. The count of masks used the group law. Neither step required us to give the observer a generic group interface or to demand coefficients.
+
+<KeyTakeaways>
+
+- **Circle the assumption.** What does the challenger give you, and what counts as success?
+- **Underline the model.** Which representations, operations and kinds of access does the proof allow?
+- **Find the exact step.** For Alice, DDH justifies changing the mask. The uniform distribution follows by counting.
+
+</KeyTakeaways>
+
+What if a hash function behaved like a giant table of random answers, with the same answer every time you repeat a query? That’s where we’ll begin in **Idealized Models**.

@@ -1,0 +1,38 @@
+---
+const roles = [
+  { name: "Verifier", access: "One interaction", result: "Accept or reject", detail: "Checks the proof for x" },
+  { name: "Extractor", access: "Access specified in the proof", result: "A witness w", detail: "R(x, w) = 1" }
+];
+---
+<div class="roles">
+  <b>Prover</b>
+  <div class="paths">
+    {roles.map(role => (
+      <div class="path">
+        <div class="access">{role.access}</div>
+        <div class="role">{role.name}</div>
+        <div aria-hidden="true">↓</div>
+        <strong>{role.result}</strong>
+        <span>{role.detail}</span>
+      </div>
+    ))}
+  </div>
+</div>
+<style>
+  .roles { text-align:center; max-width:540px; margin:auto; line-height:1.4; container-type:inline-size; }
+  .roles b { color:#ffcf70; }
+  .paths { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; position:relative; padding-top:1rem; margin-top:.65rem; }
+  .paths::before { content:""; position:absolute; inset:0 24.5% auto; height:.85rem; border:1px solid #70829c; border-bottom:0; }
+  .path { color:#85d2ff; font-size:1.15rem; }
+  .path:last-child { color:#d5afff; }
+  .access,span { font-size:.85rem; color:var(--muted); }
+  .access { display:grid; place-items:center; min-height:3em; }
+  .role { border:1px solid; border-radius:7px; max-width:10rem; margin:.5rem auto .15rem; padding:.46rem .1rem; font-weight:600; font-size:1rem; }
+  strong { font-size:.97rem; color:var(--text); display:block; }
+  span { display:block; margin-top:.3rem; }
+  @container (max-width:350px) {
+    .access,span { font-size:.79rem; }
+    .access { min-height:4.3em; }
+    strong { font-size:.86rem; }
+  }
+</style>
