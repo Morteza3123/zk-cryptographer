@@ -1,0 +1,35 @@
+---
+const paths = [
+  { title: "Real experiment", secret: "Witness w", role: "Prover" },
+  { title: "Simulation", secret: "Trapdoor t", role: "Simulator" }
+];
+---
+<div class="views">
+  <div class="paths">
+    {paths.map(path => (
+      <div class="path">
+        <b>{path.title}</b>
+        <div class="input">{path.secret}</div>
+        <div class="role">{path.role}</div>
+        <div class="arrow" aria-hidden="true">↓</div>
+        <div class="pair">CRS + proof</div>
+      </div>
+    ))}
+  </div>
+  <div class="join" aria-hidden="true"></div>
+  <strong>Verifier’s view</strong>
+  <div class="question">Can a test tell which experiment produced the pair?</div>
+</div>
+<style>
+  .views { text-align:center; max-width:490px; margin:auto; line-height:1.45; font-size:.95rem; container-type:inline-size; }
+  .paths { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .path { color:#85d2ff; }
+  .path:last-child { color:#d5afff; }
+  .input { color:#ffcf70; margin:.8rem 0 .45rem; font-size:.9em; }
+  .role { border:1px solid; border-radius:7px; margin:auto; max-width:145px; padding:.4rem 0; }
+  .arrow { color:var(--muted); font-size:1.2rem; }
+  .pair { color:#8ce8ba; font-weight:600; }
+  .join { border:1px solid #70829c; border-top:0; height:15px; margin:.55rem 24.5%; }
+  .question { color:var(--muted); font-size:.9em; margin:.38rem 0; }
+  @container(max-width:340px) { .paths { font-size:.8rem; } .path b { display:grid; place-items:center; min-height:3em; } }
+</style>

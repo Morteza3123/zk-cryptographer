@@ -164,6 +164,7 @@ export const lessonManifest: Record<string, LessonModule[]> = {
         { num: "02", title: "Probability for Cryptography", duration: "8:36", slug: "probability-for-cryptography" },
         { num: "03", title: "Security Games & Reductions", duration: "8:46", slug: "security-games-and-reductions" },
         { num: "04", title: "Hardness Assumptions", duration: "9:00", slug: "hardness-assumptions" },
+        { num: "05", title: "Idealized Models", duration: "9:07", slug: "idealized-models" },
       ],
     },
   ],

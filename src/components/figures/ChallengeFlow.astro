@@ -1,0 +1,38 @@
+---
+const messages = [
+  ["First message · a", "out"],
+  ["Random challenge · c", "back"],
+  ["Response · z", "out"]
+];
+---
+<div class="flow">
+  <div class="actors"><b>Alice</b><b>Bob</b></div>
+  <div class="mode">Interactive proof</div>
+  {messages.map(([text, direction]) => (
+    <div class:list={["message", direction]}>
+      <span>{text}</span>
+      <span class="sr">{direction === "back" ? "from Bob to Alice" : "from Alice to Bob"}</span>
+    </div>
+  ))}
+  <div class="mode lower">Fiat–Shamir</div>
+  <div class="local"><span>Derive c</span></div>
+  <div class="message out"><span>Proof · (a, z)</span><span class="sr">from Alice to Bob</span></div>
+  <div class="local finish"><span>Recompute c</span></div>
+</div>
+<style>
+  .flow { max-width:490px; margin:auto; font-size:.92rem; text-align:center; line-height:1.45; }
+  .actors,.local { display:flex; justify-content:space-between; }
+  .actors { font-size:1.05rem; color:#85d2ff; }
+  .actors b:last-child { color:#d5afff; }
+  .mode { color:#ffcf70; font-weight:600; }
+  .message { margin:1.15rem 5%; color:#bcd8f7; display:flex; align-items:center; gap:9px; }
+  .message::before,.message::after { content:""; height:10px; flex:1; background:currentColor; clip-path:polygon(0 42%,100% 42%,100% 58%,0 58%); }
+  .out::after,.back::before { clip-path:polygon(0 42%,calc(100% - 9px) 42%,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,calc(100% - 9px) 58%,0 58%); }
+  .back::before { transform:rotate(180deg); }
+  .back,.local { color:#8ce8ba; }
+  .finish { justify-content:flex-end; }
+  .lower { padding-top:1rem; border-top:1px dashed #516682; margin-bottom:1rem; }
+  .local span { border:1px solid; border-radius:7px; padding:.28rem .48rem; background:#0b2625; }
+  .sr { position:absolute; clip-path:inset(50%); height:1px; width:1px; overflow:hidden; }
+  @media(max-width:480px) { .flow { font-size:.8rem; } .message { margin-inline:0; gap:5px; } }
+</style>

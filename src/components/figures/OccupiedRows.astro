@@ -1,0 +1,59 @@
+---
+const initial = [2, 5, 15];
+---
+<div class="experiment" data-occupied>
+  <div role="group" aria-label="Select earlier queries" class="cells">
+    {Array.from({ length: 16 }, (_, i) => (
+      <button type="button" class="cell" aria-label={`First message ${i+1}`}
+        aria-pressed={String(initial.includes(i+1))}>{i+1}</button>
+    ))}
+  </div>
+  <div class="result">
+    <strong>Chance of a repeat</strong>
+    <div role="status">
+      <div class="ratio">3 / 16</div>
+      <div class="percent">18.75%</div>
+      <div class="count">3 occupied · 13 empty</div>
+    </div>
+    <div class="actions">
+      <button type="button" data-clear>Clear</button>
+      <button type="button" data-restore>Restore example</button>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-occupied]").forEach(panel => {
+    const cells = Array.from(panel.querySelectorAll<HTMLButtonElement>(".cell"));
+    const initial = cells.map(cell => cell.getAttribute("aria-pressed") === "true");
+    function render() {
+      const n = cells.filter(cell => cell.getAttribute("aria-pressed") === "true").length;
+      panel.querySelector(".ratio")!.textContent = n + " / " + cells.length;
+      panel.querySelector(".percent")!.textContent = (100 * n / cells.length) + "%";
+      panel.querySelector(".count")!.textContent = n + " occupied · " + (cells.length - n) + " empty";
+    }
+    cells.forEach(cell => cell.addEventListener("click", () => {
+      cell.setAttribute("aria-pressed", String(cell.getAttribute("aria-pressed") !== "true"));
+      render();
+    }));
+    panel.querySelectorAll<HTMLButtonElement>(".actions button").forEach(button => {
+      button.addEventListener("click", () => {
+        cells.forEach((cell,i) => cell.setAttribute("aria-pressed", String(button.hasAttribute("data-restore") && initial[i])));
+        render();
+      });
+    });
+  });
+</script>
+<style>
+  .experiment { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:1.25rem 2rem; text-align:center; line-height:1.5; font-size:.94rem; }
+  .cells { display:grid; grid-template-columns:repeat(4,1fr); width:min(216px,100%); gap:6px; }
+  button { cursor:pointer; border:1px solid #497ba4; background:#101e32; border-radius:7px; color:#85d2ff; padding:0; font:inherit; }
+  .cell { aspect-ratio:1; position:relative; font-weight:600; }
+  .cell[aria-pressed="true"] { color:#ffdbe0; border-color:#ffa4ab; background:#431e2b; }
+  .cell[aria-pressed="true"]::after { content:""; position:absolute; top:4px; right:4px; width:5px; height:5px; border-radius:50%; background:#ffa4ab; }
+  button:hover,button:focus-visible { outline:2px solid white; outline-offset:1px; }
+  .ratio { font:1.9rem Georgia,serif; color:#ffcf70; margin-top:.5rem; }
+  .percent { font-weight:600; color:#ffcf70; }
+  .count { color:var(--muted); font-size:.84rem; margin:.4rem 0 .75rem; }
+  .actions { display:flex; flex-wrap:wrap; justify-content:center; gap:.45rem; }
+  .actions button { padding:.44rem .6rem; font-size:.82rem; min-height:40px; }
+</style>

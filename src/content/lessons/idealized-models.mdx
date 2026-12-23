@@ -1,0 +1,176 @@
+---
+track: cryptography
+module: "How cryptographers reason"
+lessonNumber: "05"
+title: "Idealized Models"
+duration: "9:07"
+description: "If a random oracle is random, how can Bob predict its next answer? Try a six-bit oracle, follow the Fiat–Shamir transformation and see what changes when a proof uses a real hash function."
+order: 5
+youtubeHref: "https://youtu.be/vfKCjaj-3mA"
+prevTitle: "Hardness Assumptions"
+prevHref: "/learn/cryptography/hardness-assumptions"
+nextTitle: "Hash Functions"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import OracleNotebook from "../../components/figures/OracleNotebook.astro";
+import ChallengeFlow from "../../components/figures/ChallengeFlow.astro";
+import OccupiedRows from "../../components/figures/OccupiedRows.astro";
+import SetupViews from "../../components/figures/SetupViews.astro";
+
+**Before you start**, review [Cryptography 02 — Probability for Cryptography](/learn/cryptography/probability-for-cryptography), [03 — Security Games & Reductions](/learn/cryptography/security-games-and-reductions) and [04 — Hardness Assumptions](/learn/cryptography/hardness-assumptions).
+
+## Can Bob get a different answer?
+
+Alice types “apple” and gets $101101$. Bob watches. Later, on the other side of the world, he types “apple” into the same random oracle. He knows the answer before he presses Enter.
+
+So where did the randomness go?
+
+Imagine a notebook with a row for every possible input. Before anyone asks a question, we flip six fair coins independently for every row and write down the answers. Once we pick this **random function**, everyone uses the same notebook.
+
+## When does the oracle flip a coin?
+
+We can run exactly the same experiment without filling an infinite notebook. When someone asks a new question, flip six coins and save the result. For a repeat, read the saved answer. This is **lazy sampling**.
+
+<Figure caption="Fig. 1 — Alice has already asked for apple. Ask for plum, then apple again. Compare the number of questions with the number of saved answers.">
+  <OracleNotebook />
+</Figure>
+
+Could “plum” get the same answer as “apple”? Yes. There are $2^6=64$ possible bit strings. Once we know the answer for “apple”, exactly one of those 64 would match it.
+
+<MathBox label="A fresh input">
+<div slot="formula">
+
+$$
+\Pr[\text{match}] = 2^{-6} = \tfrac1{64}
+$$
+
+</div>
+
+Here we know the apple row and have yet to ask about plum. Once we ask about plum, its answer also stays fixed. Independent draws can coincide.
+
+</MathBox>
+
+The six bits keep the example small enough to follow by hand. A real protocol specifies its own challenge space and security parameter.
+
+## Who sends the challenge while Bob is asleep?
+
+Alice wants to prove she knows a witness $w$ for a public statement $x$. In a three-message public-coin protocol, she sends a first message $a$, Bob chooses a fresh random challenge $c$, and Alice sends a response $z$. Bob checks the transcript $(a,c,z)$.
+
+Now Alice wants to post her proof online tonight. Bob is asleep. For suitable protocols, the **Fiat–Shamir transformation** lets both parties derive the challenge from the same public input.
+
+<Figure caption="Fig. 2 — Follow the green challenge. In the interactive protocol it travels from Bob to Alice. With Fiat–Shamir each party derives it locally.">
+  <ChallengeFlow />
+</Figure>
+
+<MathBox label="Deriving the challenge">
+<div slot="formula">
+
+$$
+\begin{aligned}
+u &= \mathrm{encode}(\mathrm{ctx},x,a) \\
+c &= H(u) \\
+\pi &= (a,z)
+\end{aligned}
+$$
+
+</div>
+
+Alice computes $c$ before producing $z$. Bob receives $\pi$, rebuilds $u$ from the agreed context $\mathrm{ctx}$, $x$ and $a$, then checks $\mathrm{Verify}(x,a,H(u),z)=1$.
+
+</MathBox>
+
+Why include the encoding step? If we just concatenate strings, “ab” followed by “c” looks identical to “a” followed by “bc”. A length prefix for each field removes that ambiguity. The context identifies the protocol and its intended use.
+
+## What can a security proof see?
+
+A paper says, “We record the adversary’s oracle queries.” Does somebody receive a notification whenever you compute a hash on your laptop?
+
+In the random oracle model the algorithm explicitly asks the oracle for answers. A **reduction** can run that interface in a security argument. It sees the questions it receives and maintains the notebook. The algorithm’s other private calculations stay private.
+
+In Figure 1, the sequence “apple, plum, apple” makes **three queries** and fills **two rows**. A list of queries records every request. The notebook only needs one entry per distinct input.
+
+## Can the simulator choose the challenge first?
+
+A zero-knowledge simulator has to produce a view that looks real without receiving Alice’s witness. Suppose our protocol has a simulator that can sample a uniform challenge $c$ first, then construct a matching $a$ and $z$ with the right transcript distribution.
+
+There’s a problem. Bob will compute $H(u)$ himself. What if he gets a different challenge?
+
+In this proof the simulator also runs the oracle. If the row for $u$ is still empty, it can record the challenge it already sampled. This is called **programming the random oracle**.
+
+$$
+\begin{aligned}
+c &\gets \text{uniform challenge} \\
+(a,z) &\gets \mathrm{Sim}(x,c) \\
+T[u] &\gets c \quad \text{if empty}
+\end{aligned}
+$$
+
+Here $T$ is the notebook and $u$ is the encoded input from Figure 2. When Bob checks the proof, he reads the same $c$. We still owe him two explanations.
+
+## What if Bob already knows the answer?
+
+Suppose Bob saw $101101$ yesterday and the simulator wants to write $011010$ today. Bob remembers. Silently changing the row would give him a way to tell the two experiments apart.
+
+Fix the statement and context. Suppose the simulator’s **first message** is uniform over 16 possibilities and independent of Bob’s earlier queries. Bob has checked three distinct possibilities. How likely is a repeat?
+
+<Figure caption="Fig. 3 — Each square stands for a possible first message, not a challenge. Select the rows Bob has already queried and watch the probability change.">
+  <OccupiedRows />
+</Figure>
+
+With three occupied rows, the probability of landing on one is $3/16$. This counts every occupied row, even if its answer happens to match. It therefore also bounds the probability of a conflict.
+
+<MathBox label="From sixteen rows to a security parameter">
+<div slot="formula">
+
+$$
+\Pr[\text{occupied}] \leq \frac{Q}{2^\lambda}
+$$
+
+</div>
+
+Under the same uniformity and independence assumptions, there are $2^\lambda$ possible first messages. At most $Q$ earlier queries can occupy at most $Q$ rows. For polynomially bounded $Q$, this probability is negligible in $\lambda$.
+
+</MathBox>
+
+That handles earlier queries. The second obligation is to show that **the transcript and the oracle answers together** look right. A uniform challenge alone cannot establish that. Two fair coins each look uniform even if someone always copies the first flip onto the second. Looking at the pair reveals the difference.
+
+## What does the setup give everyone?
+
+In the **common reference string (CRS) model**, a setup algorithm gives Alice and Bob the same public string $\sigma$. In one system it might be uniform random bits. In another it might contain structured group elements, like the powers of $\tau$ from the previous lesson.
+
+$$
+\left(g,\;g^\tau,\;g^{\tau^2},\;\ldots,\;g^{\tau^q}\right)
+$$
+
+Ask how the string was generated. In some zero-knowledge proofs the simulator uses a separate setup procedure that produces a public string and a private **simulation trapdoor** $t$. It uses $t$ to simulate a proof without the witness.
+
+<Figure caption="Fig. 4 — Trace each private input to its proof. The verifier sees the public string and proof together. The simulation trapdoor stays with the simulator.">
+  <SetupViews />
+</Figure>
+
+For a fixed true statement, compare what reaches the verifier in the real and simulated experiments. For computational zero knowledge, we want
+
+$$
+(\sigma,\pi) \approx_c (\tilde{\sigma},\tilde{\pi}).
+$$
+
+The symbol $\approx_c$ means that efficient tests have at most negligible distinguishing advantage. The two pairs need not contain identical bits.
+
+## What does the theorem actually promise?
+
+When a paper says “standard model”, does that mean it uses no assumptions? In the comparison here it means the argument does not rely on a random oracle. It may still use a hardness assumption. Check the setup separately. A protocol can also use **both** a CRS and a random oracle.
+
+Return to Alice’s proof. Replace the notebook with a particular hash function. Bob can still recompute the challenge from the same input. But the simulator no longer has a blank row it can fill with its chosen answer. A random oracle proof alone does not establish security for that particular hash function.
+
+<KeyTakeaways>
+
+- **Find the source of randomness.** A new oracle input gets a fresh draw. Everyone reuses the saved answer.
+- **Trace the simulator’s access.** Which queries can it observe? Which rows can it program? Who holds the trapdoor?
+- **Compare the entire view.** The proof must account for the relationships between everything the verifier sees.
+
+</KeyTakeaways>
+
+What can we actually ask a real hash function to guarantee? That’s where we’ll start in **Hash Functions**.
