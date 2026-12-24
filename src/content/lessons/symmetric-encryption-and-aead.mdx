@@ -1,0 +1,177 @@
+---
+track: cryptography
+module: "Symmetric primitives"
+lessonNumber: "08"
+title: "Symmetric Encryption & AEAD"
+duration: "9:21"
+description: "Anyone can read the event number on Alice’s envelope. Why does changing one digit make the scanner reject it? Try a four-bit cipher and a real AES-GCM check."
+order: 8
+youtubeHref: "https://youtu.be/mQEdDCsnRmM"
+prevTitle: "PRGs, PRFs, MACs & KDFs"
+prevHref: "/learn/cryptography/prgs-prfs-macs-and-kdfs"
+nextTitle: "Key Exchange & ElGamal"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import XorMask from "../../components/figures/XorMask.astro";
+import SeatingBlocks from "../../components/figures/SeatingBlocks.astro";
+import ConcertEnvelope from "../../components/figures/ConcertEnvelope.astro";
+
+**Before you start**, review [06 — Hash Functions in Depth](/learn/cryptography/hash-functions-in-depth) for Merkle trees and [07 — PRGs, PRFs, MACs & KDFs](/learn/cryptography/prgs-prfs-macs-and-kdfs) for pseudorandomness and message authentication.
+
+## The number on the envelope
+
+The venue sends a red envelope to the concert gate. Inside is a private instruction. **Send Alice to Room 12.** Outside, the staff can read **Event 42** so they know where to deliver it.
+
+Someone changes the 2 to a 3. The envelope is still sealed. The scanner rejects it anyway.
+
+How can the scanner protect a number everyone can read? Let’s start with the instruction inside.
+
+## Four bits by hand
+
+The venue and the scanner share a secret key $K$. Both use it to generate the same sequence of bits. This is **symmetric encryption**. We call the original message the **plaintext** and its encrypted form the **ciphertext**.
+
+Suppose the message is $1011$ and the first four bits of the generated mask are $0110$. Compare each pair of bits. **XOR** gives 1 when they differ and 0 when they match.
+
+<Figure caption="Fig. 1 — Toggle a plaintext or mask bit. The scanner applies the same mask to the ciphertext. Watch the recovered row follow the plaintext.">
+  <XorMask />
+</Figure>
+
+<MathBox label="Why the same mask works twice">
+<div slot="formula">
+
+$$
+\begin{aligned}
+C &= M \oplus S \\
+C \oplus S &= M \oplus (S \oplus S)\\
+&= M \oplus 0 = M
+\end{aligned}
+$$
+
+</div>
+
+A 1 in the mask $S$ flips a bit. A 0 leaves it alone. Applying the same mask again undoes every flip. In the example, $1101 \oplus 0110 = 1011$.
+
+</MathBox>
+
+The four bits show the arithmetic. For a real message we need a way to generate a long, unpredictable mask from a short secret key.
+
+## What does AES encrypt?
+
+The [Advanced Encryption Standard](https://csrc.nist.gov/pubs/fips/197/final) takes one 128-bit block and returns another 128-bit block. For a fixed key, AES is a reversible shuffle of all possible blocks.
+
+What changes when you choose **AES-256**? The key has 256 bits. Each block still holds 16 bytes.
+
+Suppose each row in the venue’s seating chart fits exactly one block. In **electronic codebook mode** (ECB), we apply AES separately to every row using the same key. If the first and third rows match, their encrypted blocks match too.
+
+<Figure caption="Fig. 2 — Read down each column. Rows 1, 3 and 4 share a seating plan. The letters and small patterns stand for whole blocks, with matching symbols for matching blocks.">
+  <SeatingBlocks />
+</Figure>
+
+You can spot the repeated rows in the middle column without knowing which seats are occupied. How does the last column avoid that repetition?
+
+## Two counters, two jobs
+
+In **counter mode** (CTR), AES encrypts a sequence of distinct counter blocks to make masks. In our example the first part of each block is a message number called a **nonce** $N$. The second is a block index $i$. Both fields have fixed widths.
+
+<MathBox label="One message, two blocks">
+<div slot="formula">
+
+$$
+\begin{aligned}
+S_0 &= \mathrm{AES}_K(N \parallel 0)\\
+S_1 &= \mathrm{AES}_K(N \parallel 1)\\[4pt]
+C_i &= M_i \oplus S_i
+\end{aligned}
+$$
+
+</div>
+
+The symbol $\parallel$ joins the fields. Even if $M_0=M_1$, the two AES inputs differ. The resulting masks differ, so the two ciphertext blocks differ too.
+
+</MathBox>
+
+Join the masks in order and you have a **keystream**. If the last piece of the message is three bytes long, use only the first three bytes of its mask. The scanner can read the public nonce and reproduce the stream with its key.
+
+The block index advances **within** a message. The nonce changes **between** messages under the same key. The sender must keep the counter blocks unique, including across restarts.
+
+## What belongs on the outside?
+
+Counter mode hides the room number. The scanner still needs to know whether the instruction and the visible label belong together.
+
+**Authenticated Encryption with Associated Data** (AEAD) lets the venue protect both. The private instruction $M$ goes inside. The event and update version form the **associated data** $A$ outside. The venue encodes those fields unambiguously so both devices use exactly the same bytes.
+
+<MathBox label="Seal at the venue, open at the gate">
+<div slot="formula">
+
+$$
+\small
+\begin{gathered}
+(C,T) = \operatorname{Seal}_K(N,M,A)\\
+\operatorname{Open}_K(N,C,T,A) = M
+\end{gathered}
+$$
+
+</div>
+
+Here $N$ is the nonce, $C$ the ciphertext and $T$ the authentication tag. The second line shows a successful opening. If authentication fails, the result is an error $\bot$ and the scanner receives no plaintext.
+
+</MathBox>
+
+Keep the original nonce, ciphertext and tag. Change only the label from Event 42 to Event 43. The scanner now supplies different associated data. Try it below, then send the venue’s second update.
+
+<Figure caption="Fig. 3 — Your browser seals two sample instructions with a temporary AES-GCM key. The diagram shows the first four bytes of each ciphertext and tag in hex. Changing the event edits the label on version 1.">
+  <ConcertEnvelope />
+</Figure>
+
+## Which update wins?
+
+Version 1 sent Alice to Room 12. Version 2 moved her to Room 16. Once the scanner has accepted version 2, replay the original version 1 above. **Why does the tag still verify?**
+
+Every byte of the old delivery is genuine. The scanner needs a second check. For each event $e$ it remembers the highest version $v_{\max}(e)$ it has accepted.
+
+$$
+\text{Accept} \iff \text{valid} \land v > v_{\max}(e)
+$$
+
+Only after authentication succeeds does the scanner compare versions and update its stored room. A duplicate has the same version. A stale delivery has a lower one. Both leave Alice in Room 16.
+
+The sender chooses a unique nonce for each new encryption. The receiver remembers which updates it has already applied. [RFC 5116](https://www.rfc-editor.org/rfc/rfc5116.html#section-1.2) leaves replay handling to the protocol using AEAD.
+
+## Two ways to build AEAD
+
+**[AES-GCM](https://csrc.nist.gov/pubs/sp/800/38/d/final)** uses AES in counter mode for encryption. GHASH combines the associated data, ciphertext and their lengths. GCM masks that result with another AES output to form the tag.
+
+**[ChaCha20-Poly1305](https://www.rfc-editor.org/rfc/rfc8439.html#section-2.8)** uses a stream cipher. ChaCha20 produces 64 bytes per block. The first block supplies a one-time Poly1305 key. Subsequent blocks provide the encryption stream. Poly1305 authenticates the formatted associated data, ciphertext and lengths.
+
+Use a library’s complete AEAD operation. For both constructions, each new encryption under a given key needs a unique nonce. If a counter resets and you can’t guarantee uniqueness, switch to a fresh key before encrypting again.
+
+## Who can check the answer?
+
+**Private payments.** Alice’s wallet decrypts a note to learn its amount. To spend it, she needs to convince other people that the note belongs to a public tree. Let $n$ be the private note, $r$ its commitment randomness and $p$ its Merkle path. One part of the proof checks
+
+$$
+\begin{aligned}
+c &= \operatorname{Commit}(n,r)\\
+\operatorname{Root}(c,p) &= R.
+\end{aligned}
+$$
+
+Everyone can verify a zero-knowledge proof against the public root $R$ while the amount stays private. Membership alone is only one part of a spend. The payment system must also check spending authority, prevent double spending and enforce value conservation.
+
+**zkTLS.** Alice logs in to the venue’s website. Her account page says her ticket is valid. She wants to prove just that fact to someone else. Could she show them the authentication tag from the [TLS 1.3 record](https://www.rfc-editor.org/rfc/rfc8446.html#section-5.2)?
+
+The server and Alice’s browser both know the key for that direction of the connection. A third party looking at the tag alone cannot tell which endpoint created it. A zkTLS protocol needs additional evidence tying the response to the server before Alice can use it to prove her ticket status.
+
+<KeyTakeaways>
+
+- **Encryption** hides Alice’s room. The scanner regenerates the keystream to read it.
+- **Associated data** lets staff read Event 42 while the tag binds that label to the encrypted instruction.
+- **Freshness** requires state at the gate. A valid old tag can accompany an outdated room number.
+- **Zero knowledge** lets Alice prove a specific claim about private data. The verifier still needs a reason to trust its source.
+
+</KeyTakeaways>
+
+We started with a shared key. How did the venue and the scanner agree on it in the first place? Next, we’ll look at **Diffie–Hellman and ElGamal**.

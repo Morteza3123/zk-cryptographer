@@ -1,0 +1,111 @@
+<div class="envelope-lab">
+  <div class="packet">
+    <svg viewBox="0 0 152 108" width="136" aria-hidden="true">
+      <rect x="5" y="12" width="142" height="89" rx="9" fill="#8f1934" stroke="#ff6171" stroke-width="2"/>
+      <path d="M8 96 76 42 144 96" fill="#b8273c" stroke="#fa4b61" stroke-width="2"/>
+      <path d="M6 19 Q6 12 14 12 H138 Q146 12 146 19 L76 70Z" fill="#df3345" stroke="#ffca65" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M65 64 V55 A11 11 0 0 1 87 55 V64" fill="none" stroke="#ffcb64" stroke-width="5"/>
+      <rect x="57" y="61" width="38" height="32" rx="6" fill="#104299" stroke="#6dc6ff" stroke-width="2"/>
+      <path d="M68 76 74 82 85 71" fill="none" stroke="#ffcf70" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <strong data-header>Event 42 · Version 1</strong>
+      <div>Ciphertext <code data-cipher>…</code></div>
+      <div>Tag <code data-tag>…</code></div>
+    </div>
+  </div>
+  <div class="choices">
+    <button type="button" disabled data-action="edit">Change to Event 43</button>
+    <button type="button" disabled data-action="new">Send version 2</button>
+    <button type="button" disabled data-action="replay">Replay version 1</button>
+    <button type="button" disabled data-action="reset">Reset</button>
+  </div>
+  <div role="status">
+    <div class="checks">
+      <div>Authentication<b data-auth>Checking…</b></div>
+      <div>Scanner decision<b data-decision>Waiting</b></div>
+    </div>
+    <div class="memory">Stored for Event 42 <strong data-memory>—</strong></div>
+    <div data-note>Enable JavaScript to try the scanner.</div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".envelope-lab").forEach(async root => {
+    const field = (name: string) => root.querySelector<HTMLElement>("[data-" + name + "]")!;
+    const buttons = root.querySelectorAll<HTMLButtonElement>("button");
+    const encoding = new TextEncoder();
+    const label = (event: number, version: number) => "Event " + event + " · Version " + version;
+    const prefix = (bytes: Uint8Array) =>
+      Array.from(bytes.slice(0, 4), b => b.toString(16).padStart(2, "0")).join("") + "…";
+    let highest = 0;
+    try {
+      // Only two encryptions per fresh, in-memory key. Replays reuse the sealed bytes.
+      const key = await crypto.subtle.generateKey({name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+      const packets = await Promise.all([12,16].map(async (room, i) => {
+        const version = i + 1;
+        const iv = new Uint8Array(12);
+        iv[11] = version;
+        const additionalData = encoding.encode(label(42, version));
+        const sealed = new Uint8Array(await crypto.subtle.encrypt(
+          {name:"AES-GCM", iv, additionalData}, key, encoding.encode("Room " + room)
+        ));
+        return { version, iv, sealed };
+      }));
+      async function deliver(action: string) {
+        buttons.forEach(b => b.disabled = true);
+        if (action === "reset") highest = 0;
+        const { version, iv, sealed } = packets[action === "new" ? 1 : 0];
+        const header = label(action === "edit" ? 43 : 42, version);
+        field("header").textContent = header;
+        field("cipher").textContent = prefix(sealed.slice(0, -16));
+        field("tag").textContent = prefix(sealed.slice(-16));
+        try {
+          const plaintext = await crypto.subtle.decrypt(
+            {name:"AES-GCM", iv, additionalData:encoding.encode(header)}, key, sealed
+          );
+          field("auth").textContent = "✓ Valid";
+          if (version > highest) {
+            highest = version;
+            field("decision").textContent = "Accept v" + version;
+            field("memory").textContent = "v" + version + " · " + new TextDecoder().decode(plaintext);
+            field("note").textContent = version === 1
+              ? "Try changing the event number while keeping the ciphertext and tag."
+              : "The venue moved Alice. Now replay version 1.";
+          } else {
+            field("decision").textContent = version === highest ? "Reject duplicate" : "Reject old update";
+            field("note").textContent = version === highest
+              ? "This exact update has already been applied."
+              : "Version 1 is authentic, but the scanner has already accepted version 2.";
+          }
+        } catch {
+          field("auth").textContent = "✕ Invalid";
+          field("decision").textContent = "Reject";
+          field("note").textContent = "The event label changed. The scanner gets no plaintext and keeps its stored room.";
+        } finally {
+          buttons.forEach(b => b.disabled = false);
+        }
+      }
+      buttons.forEach(b => b.addEventListener("click", () => deliver(b.dataset.action!)));
+      await deliver("reset");
+    } catch {
+      field("auth").textContent = "Unavailable";
+      field("note").textContent = "This exercise needs a browser with Web Crypto over HTTPS.";
+    }
+  });
+</script>
+<style>
+  .envelope-lab { text-align:center; font-size:.9rem; }
+  .packet,.choices,.checks { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.6rem; }
+  .packet { color:#bcd1ec; gap:.7rem 1.6rem; margin-bottom:1.2rem; }
+  strong { display:block; font-size:1.02rem; color:#ffcf70; }
+  .packet code { font-size:.84rem; color:#bce4ff; background:none; padding:0; }
+  button { flex:1 1 auto; background:#101e32; border:1px solid #547195; border-radius:8px; color:#b3dbff; padding:.62rem; font:inherit; cursor:pointer; }
+  button:hover,button:focus-visible { color:white; border-color:white; }
+  .checks { margin:1rem 0; color:var(--muted); }
+  .checks>div { flex:1 1 120px; }
+  b { display:block; color:#e4efff; font-size:1rem; }
+  .memory { background:#0c192b; border:1px solid #446482; border-radius:8px; padding:.5rem; }
+  .memory strong { color:#8ce8ba; }
+  [data-note] { margin-top:.75rem; color:#c6def2; }
+</style>

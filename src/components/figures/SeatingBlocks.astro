@@ -1,0 +1,36 @@
+---
+const columns = [
+  { title: "Seat rows", blocks: ["A", "B", "A", "A"] },
+  { title: "ECB", blocks: ["X", "Y", "X", "X"] },
+  { title: "CTR", blocks: ["P", "Q", "R", "S"] },
+];
+const symbols: Record<string, string> = {
+  A: "110011", B: "011110", X: "101100", Y: "010011",
+  P: "101001", Q: "110101", R: "000111", S: "010110",
+};
+---
+<div class="seats">
+  {columns.map(({title, blocks}) => (
+    <div>
+      <strong>{title}</strong>
+      {blocks.map(block => (
+        <div class="block" data-symbol={block}>
+          {block}
+          <div class="pattern" aria-hidden="true">
+            {symbols[block].split("").map(bit => <i class:list={{lit:bit==="1"}} />)}
+          </div>
+        </div>
+      ))}
+    </div>
+  ))}
+</div>
+<style>
+  .seats { display:grid; grid-template-columns:repeat(3,1fr); gap:3%; text-align:center; font-size:.86rem; }
+  .block { font:600 1rem monospace; border:1px solid currentColor; border-radius:7px; padding:.48rem 0; margin-top:.55rem; background:#0c192b; color:#8ce8ba; }
+  [data-symbol=A] { color:#99d1ff; }
+  [data-symbol=X] { color:#ffcf70; }
+  [data-symbol=Y], [data-symbol=B] { color:#c5ace9; }
+  .pattern { display:flex; justify-content:center; gap:4%; margin:.4rem auto 0; max-width:115px; }
+  .pattern i { color:inherit; width:10%; aspect-ratio:1; border:1px solid currentColor; border-radius:2px; opacity:.5; }
+  .pattern .lit { background:currentColor; opacity:1; }
+</style>

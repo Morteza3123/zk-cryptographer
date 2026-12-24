@@ -172,6 +172,7 @@ export const lessonManifest: Record<string, LessonModule[]> = {
       items: [
         { num: "06", title: "Hash Functions in Depth", duration: "8:49", slug: "hash-functions-in-depth" },
         { num: "07", title: "PRGs, PRFs, MACs & KDFs", duration: "9:18", slug: "prgs-prfs-macs-and-kdfs" },
+        { num: "08", title: "Symmetric Encryption & AEAD", duration: "9:21", slug: "symmetric-encryption-and-aead" },
       ],
     },
   ],

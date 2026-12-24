@@ -1,0 +1,62 @@
+---
+const rows = [
+  ["Plaintext", "1011"],
+  ["Mask", "0110"],
+  ["Ciphertext", "1101"],
+  ["Recovered", "1011"],
+];
+---
+<div class="xor-lab">
+  {rows.map(([label, bits], row) => (
+    <div class="bits">
+      <span>{label}</span>
+      {bits.split("").map((bit, i) => row < 2
+        ? <button type="button" aria-label={label + " bit " + (i+1)} aria-pressed={bit === "1" ? "true" : "false"}>{bit}</button>
+        : <b>{bit}</b>)}
+    </div>
+  ))}
+  <div class="bottom">
+    <button type="button" data-reset>Reset</button>
+    <div role="status">1101 ⊕ 0110 = 1011</div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".xor-lab").forEach(root => {
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[aria-pressed]"));
+    const initial = buttons.map(b => b.textContent);
+    const outputs = root.querySelectorAll("b");
+    function refresh() {
+      const bits = buttons.map(b => Number(b.textContent));
+      const mask = bits.slice(4);
+      const encrypted = mask.map((bit, i) => bit ^ bits[i]);
+      const decrypted = mask.map((bit, i) => bit ^ encrypted[i]);
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(bits[i] === 1)));
+      [...encrypted, ...decrypted].forEach((bit, i) => outputs[i].textContent = String(bit));
+      root.querySelector("[role=status]")!.textContent =
+        encrypted.join("") + " ⊕ " + mask.join("") + " = " + decrypted.join("");
+    }
+    buttons.forEach(b => b.addEventListener("click", () => {
+      b.textContent = b.textContent === "1" ? "0" : "1";
+      refresh();
+    }));
+    root.querySelector("[data-reset]")!.addEventListener("click", () => {
+      buttons.forEach((b, i) => b.textContent = initial[i]);
+      refresh();
+    });
+  });
+</script>
+
+<style>
+  .xor-lab { max-width:410px; margin:auto; font-size:.88rem; }
+  .bits { display:grid; grid-template-columns:1.9fr repeat(4,1fr); align-items:center; gap:5px; padding:.22rem 0; }
+  .bits:nth-child(3) { border-top:1px solid #53667c; margin-top:.4rem; padding-top:.6rem; color:#ffce72; }
+  .bits:nth-child(4), [role=status] { color:#8ce8ba; }
+  button, b { text-align:center; font:600 1rem/2.5rem monospace; }
+  button { cursor:pointer; padding:0; border-radius:7px; color:#bcd8f7; border:1px solid #506e94; background:#0b182a; }
+  button[aria-pressed=true] { color:white; background:#204a79; }
+  button:hover, button:focus-visible { border-color:white; }
+  .bottom { display:flex; gap:.5rem; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:.5rem; }
+  [data-reset] { font:inherit; padding:.32rem .75rem; }
+  [role=status] { font-family:monospace; }
+</style>
