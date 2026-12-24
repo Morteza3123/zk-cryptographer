@@ -1,0 +1,52 @@
+---
+const words = ["apple", "pear", "plum"];
+const values = [["10110010","00101101"],["01101001","10001011"],["11100110","01011010"]];
+---
+<div class="queries">
+  <div class="line"><strong>Input</strong><strong>Keyed box</strong><strong>Notebook</strong></div>
+  {words.map((word,i) => <div data-word={word} hidden={i!==0}>
+    <div class="line"><span>{word}</span>{values[i].map(answer => <span>{answer}</span>)}</div>
+  </div>)}
+  <div class="actions">
+    {words.map(word => <button type="button" value={word}>{word}</button>)}
+    <button type="button" value="reset">Reset</button>
+  </div>
+  <div role="status">First query saved. Try pear, then apple.</div>
+</div>
+<script>
+  document.querySelectorAll(".queries").forEach(root => {
+    const status = root.querySelector("[role=status]")!;
+    const rows = [...root.querySelectorAll<HTMLElement>("[data-word]")];
+    const log = document.createElement("div");
+    const seen = new Set(["apple"]);
+    root.querySelector(".actions")!.before(log);
+    root.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
+      const word = button.value;
+      if (word === "reset") {
+        log.replaceChildren();
+        seen.clear();
+        seen.add("apple");
+        status.textContent = "First query saved. Try pear, then apple.";
+        return;
+      }
+      const repeat = seen.has(word);
+      seen.add(word);
+      const row = rows.find(r => r.dataset.word === word)!.cloneNode(true) as HTMLElement;
+      row.hidden = false;
+      log.append(row);
+      if (log.childElementCount > 5) log.firstElementChild!.remove();
+      status.textContent = repeat ? "Same input. Each box repeats its own answer." : "New input. Each box supplies an answer.";
+    }));
+  });
+</script>
+<style>
+  .queries { text-align:center; font-size:.9rem; }
+  .line { display:grid; grid-template-columns: .8fr 1fr 1fr; align-items:center; padding:.6rem 0; border-bottom:1px solid #354760; }
+  .line span { font:600 clamp(.72rem,2.4vw,1rem) monospace; }
+  .line :nth-child(2) { color:#85d2ff; }
+  .line :nth-child(3) { color:#d1afff; }
+  .actions { display:flex; flex-wrap:wrap; gap:.45rem; margin:.9rem 0; }
+  button { flex:1; font:inherit; border:1px solid #536a85; background:#0b1525; color:#c6def2; border-radius:8px; padding:.58rem .42rem; cursor:pointer; }
+  button:hover,button:focus-visible { color:white; border-color:white; }
+  [role=status] { color:#8ce8ba; }
+</style>

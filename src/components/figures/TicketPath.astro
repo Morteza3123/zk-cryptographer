@@ -1,0 +1,41 @@
+<div class="path">
+  <div class="node active">Public root R</div>
+  <div class="fork"></div>
+  <div class="halves">
+    <div>
+      <div class="node active">Parent v</div>
+      <div class="fork"></div>
+      <div class="leaves"><div class="node">s₀</div><div class="node active">Alice</div></div>
+    </div>
+    <div class="node">Sibling s₁</div>
+  </div>
+  <button type="button" aria-pressed="false">Swap bottom children</button>
+  <div role="status">P(s₀, Alice) · Correct order for this root</div>
+</div>
+<script>
+  document.querySelectorAll(".path").forEach(root => {
+    const button = root.querySelector("button")!;
+    button.addEventListener("click", () => {
+      const swapped = root.classList.toggle("swapped");
+      button.setAttribute("aria-pressed", String(swapped));
+      root.querySelector("[role=status]")!.textContent = swapped
+        ? "P(Alice, s₀) · Different parent. The root check fails."
+        : "P(s₀, Alice) · Correct order for this root";
+    });
+  });
+</script>
+<style>
+  .path { text-align:center; font-size:.87rem; --valid:#8ce8ba; }
+  .node { margin:auto; padding:.54rem .15rem; width:92%; background:#0c192b; color:#85d2ff; border:1px solid; border-radius:7px; }
+  .path>.node { width:48%; }
+  .active,[role=status] { color:var(--valid); }
+  .fork { width:50%; height:1rem; margin:.82rem auto 0; border:solid #7491ad; border-width:1px 1px 0; position:relative; }
+  .fork::before { content:""; position:absolute; bottom:100%; height:.86rem; border-left:1px solid #7491ad; left:50%; }
+  .halves,.leaves { display:flex; align-items:start; }
+  .halves>* { width:50%; margin:0; }
+  .halves>.node { width:46%; margin-inline:2%; }
+  .leaves>* { width:46%; }
+  .swapped .leaves { flex-direction:row-reverse; }
+  .swapped { --valid:#ffa18d; }
+  button { font:inherit; border:1px solid #536a85; color:#c6def2; background:#0b1525; border-radius:8px; padding:.55rem .8rem; margin:1rem 0 .65rem; cursor:pointer; }
+</style>

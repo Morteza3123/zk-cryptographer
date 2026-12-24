@@ -167,6 +167,13 @@ export const lessonManifest: Record<string, LessonModule[]> = {
         { num: "05", title: "Idealized Models", duration: "9:07", slug: "idealized-models" },
       ],
     },
+    {
+      module: "Symmetric primitives",
+      items: [
+        { num: "06", title: "Hash Functions in Depth", duration: "8:49", slug: "hash-functions-in-depth" },
+        { num: "07", title: "PRGs, PRFs, MACs & KDFs", duration: "9:18", slug: "prgs-prfs-macs-and-kdfs" },
+      ],
+    },
   ],
   fundamentals: [],
   "zk-development": [],

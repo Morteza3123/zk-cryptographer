@@ -1,0 +1,44 @@
+---
+import { createHash } from "node:crypto";
+interface Props { digests?: boolean }
+const { digests = false } = Astro.props;
+const algorithms = [["sha256","SHA-256"],["sha3-256","SHA3-256"],["blake2s256","BLAKE2s-256"]];
+---
+{digests ? (
+  <div class="samples">
+    {algorithms.map(([id,name]) => (
+      <details>
+        <summary><span>{createHash(id).update("apple").digest("hex")}</span></summary>
+        <strong>{name}</strong>
+      </details>
+    ))}
+  </div>
+) : (
+  <div class="designs">
+    <div class="lane">
+      <strong>SHA-256</strong>
+      <div>Initial state</div>
+      {[1,2].map(n => <><span>↓ Block {n} · 512 bits</span><div>Compress → h<sub>{n}</sub></div></>)}
+      <b>Final state · 256 bits</b>
+    </div>
+    <div class="lane">
+      <strong>SHA3-256</strong>
+      <div class="split">Rate <i>Capacity</i></div>
+      {[1,2].map(n => <><span>↓ Block {n} into rate</span><div>Permute all 1,600 bits</div></>)}
+      <b>Read rate · 256 bits</b>
+    </div>
+  </div>
+)}
+<style>
+  .designs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr)); gap:1.2rem; }
+  .lane { --ink:#85d2ff; color:var(--ink); text-align:center; font-size:.9rem; }
+  .lane+.lane { --ink:#d1afff; }
+  .lane div { border:1px solid var(--ink); padding:.55rem; background:#0c192b; border-radius:7px; }
+  .lane span,.lane strong,.lane b { display:block; padding:.42rem 0; }
+  .lane span { color:var(--muted); font-size:.83rem; }
+  .lane b,.samples strong { color:#8ce8ba; }
+  i { margin-left:.6rem; padding-left:.6rem; border-left:1px solid; font-style:normal; }
+  details { padding:.68rem; background:#0c192b; border:1px solid #405470; border-radius:7px; margin:.48rem 0; }
+  summary { color:#ffcf70; cursor:pointer; }
+  summary span { color:#c6def2; font:.89rem/1.5 monospace; overflow-wrap:anywhere; }
+</style>

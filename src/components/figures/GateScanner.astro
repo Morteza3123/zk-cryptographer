@@ -1,0 +1,46 @@
+<div class="gate">
+  <div class="choices">
+    <button type="button" data-version="1">6:00 · Send A</button>
+    <button type="button" data-version="2">7:00 · Send B</button>
+    <button type="button" data-version="0">Reset</button>
+  </div>
+  <div class="checks">
+    <div>Tag check<strong>✓ Valid</strong></div>
+    <div>Update decision<strong data-decision>Accept v1</strong></div>
+  </div>
+  <div class="memory">Stored for this concert<b>Version 1 · Root A</b></div>
+  <div role="status">Alice’s ticket is in tree A. Try sending B, then A.</div>
+</div>
+<script>
+  document.querySelectorAll(".gate").forEach(root => {
+    let highest = 1;
+    const decision = root.querySelector<HTMLElement>("[data-decision]")!;
+    root.querySelectorAll<HTMLButtonElement>("button").forEach(button => {
+      button.addEventListener("click", () => {
+        const version = Number(button.dataset.version);
+        if (!version) highest = 1;
+        const accepted = !version || version > highest;
+        if (accepted && version) highest = version;
+        const reason = version === highest ? "Duplicate" : "Stale";
+        decision.dataset.accepted = String(accepted);
+        decision.textContent = accepted ? "Accept v"+highest : reason+" · Reject v"+version;
+        root.querySelector("b")!.textContent = highest===2 ? "Version 2 · Root B" : "Version 1 · Root A";
+        root.querySelector("[role=status]")!.textContent = highest===2
+          ? "Alice’s old proof fails against B. A valid older tag cannot roll the scanner back."
+          : "Alice’s ticket is in tree A. Try sending B, then A.";
+      });
+    });
+  });
+</script>
+<style>
+  .gate { text-align:center; font-size:.9rem; }
+  .checks,.choices { display:flex; gap:.55rem; flex-wrap:wrap; }
+  button { flex:1 1 auto; background:#101e32; border:1px solid #547195; border-radius:8px; color:#b3dbff; padding:.63rem; font:inherit; cursor:pointer; }
+  button:hover,button:focus-visible { border-color:white; color:white; }
+  .checks>div { flex:1 1 125px; color:var(--muted); margin:.9rem 0; }
+  strong,b { display:block; color:#8ce8ba; font-size:1rem; }
+  strong[data-accepted=false] { color:#ffa18d; }
+  .memory { background:#0c192b; padding:.8rem; border:1px solid #526a85; border-radius:9px; }
+  b { color:#ffcf70; }
+  [role=status] { color:#c6def2; margin-top:.75rem; }
+</style>

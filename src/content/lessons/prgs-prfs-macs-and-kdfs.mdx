@@ -1,0 +1,190 @@
+---
+track: cryptography
+module: "Symmetric primitives"
+lessonNumber: "07"
+title: "PRGs, PRFs, MACs & KDFs"
+duration: "9:18"
+description: "The scanner accepts two authentic Merkle roots. Alice’s refund makes only one current. Try the replay, count a generator’s outputs and derive two keys from one secret."
+order: 7
+youtubeHref: "https://youtu.be/7Xtn7qyAIHY"
+prevTitle: "Hash Functions in Depth"
+prevHref: "/learn/cryptography/hash-functions-in-depth"
+nextTitle: "Symmetric Encryption & AEAD"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import SeedGrid from "../../components/figures/SeedGrid.astro";
+import GateScanner from "../../components/figures/GateScanner.astro";
+import KeySchedule from "../../components/figures/KeySchedule.astro";
+import RepeatQueries from "../../components/figures/RepeatQueries.astro";
+
+**Before you start**, review [Cryptography 02 — Probability for Cryptography](/learn/cryptography/probability-for-cryptography), [03 — Security Games & Reductions](/learn/cryptography/security-games-and-reductions), [05 — Idealized Models](/learn/cryptography/idealized-models) and [06 — Hash Functions in Depth](/learn/cryptography/hash-functions-in-depth).
+
+## Why are there two green checks?
+
+At 6:00 the scanner receives Root A from the venue. Green check. At 7:00 it receives Root B. Another green check. Alice’s ticket was refunded at 6:30.
+
+Both updates are genuine. Should the scanner still let Alice in with her proof for Root A?
+
+To answer that, we need to separate three questions. Who could have made the update? Which update is current? What does Alice’s proof actually establish?
+
+## What does a MAC prove?
+
+A plain hash is public. Anyone with the message can compute it. Instead, the venue and scanner share a secret key $K$. The venue computes a **message authentication code** (MAC) and sends the message $m$ together with a short tag $t$.
+
+<MathBox label="Creating and checking a tag">
+<div slot="formula">
+
+$$
+\begin{aligned}
+t &= \operatorname{MAC}_K(m)\\
+t' &= \operatorname{MAC}_K(m_{\rm received})\\
+\text{Accept} &\iff t'=t_{\rm received}
+\end{aligned}
+$$
+
+</div>
+
+The venue sends $(m,t)$. The scanner computes the expected tag $t'$ from the received message and compares it with the received tag. In application code, use the library’s verification routine.
+
+</MathBox>
+
+Imagine a game where you can ask for tags on messages you choose. To win, return a valid tag on a message you **never asked about**. If $Q$ is the set of messages already tagged, both conditions must hold.
+
+$$
+\operatorname{Verify}_K(m^*,t^*)=1
+\quad\land\quad m^*\notin Q
+$$
+
+Send the 6:00 message and its original tag again. Does it verify? Yes. Did you win? No. The message is already in $Q$. This is a **replay**, and we still need a way to handle it at the gate.
+
+## Which box repeats its first answer?
+
+One box evaluates a keyed function $F_K$. The other keeps a notebook. For every new input, the notebook samples an independent random answer and writes it down. For a repeat, it reads the answer back.
+
+<Figure caption="Fig. 1 — Ask for apple, pear and apple again. Compare each column with its own first row. The eight-bit values illustrate a single run.">
+  <RepeatQueries />
+</Figure>
+
+Both boxes repeat. The two answers for “apple” within one box must match. The two boxes need not agree with each other.
+
+Now start over with a fresh random key and a fresh notebook. A fair coin selects one box. You can choose each new question after reading the earlier answers. A **pseudorandom function** (PRF) makes this game hard for every efficient observer.
+
+$$
+\Pr[\text{correct guess}] \leq
+\tfrac12+\operatorname{negl}(\lambda)
+$$
+
+Here $\lambda$ is the security parameter. Suppose we use the entire PRF output as a tag. In the notebook world a fresh message has a uniform $t$-bit answer. One guess succeeds with probability $2^{-t}$. For eight bits that is $1/256$ and for 128 bits it is $1/2^{128}$. A noticeable difference in success rates would let us distinguish the boxes.
+
+## Can one function generate twice as many bits?
+
+Take a uniform 128-bit key and a PRF with 128-bit outputs. Evaluate it at two distinct, fixed inputs, written here as 0 and 1. Join the answers in order.
+
+<MathBox label="A length-doubling generator">
+<div slot="formula">
+
+$$
+G(K)=F_K(0)\parallel F_K(1)
+$$
+
+</div>
+
+The output has $128+128=256$ bits. In the random notebook, different inputs give independent samples. Using the same input twice would always repeat the first half.
+
+</MathBox>
+
+This gives us a **pseudorandom generator** (PRG). We call its starting key the **seed**. Did doubling the length double the randomness?
+
+<Figure caption="Fig. 2 — Choose a three-bit seed. Each square represents one six-bit string, in order from 000000 to 111111. Reveal the full image of this toy generator.">
+  <SeedGrid />
+</Figure>
+
+There are $2^3=8$ seeds and $2^6=64$ candidate strings. Even if every seed gives a different result, only eight strings can appear. If two seeds share an output, fewer appear.
+
+For a real generator, the security claim compares $G(U_n)$ with a uniform string $U_{2n}$ of the same output length, where $U_n$ is a uniform seed. An efficient observer should have only negligible distinguishing advantage. The tiny grid illustrates counting. Its three-bit seed is far too short for security.
+
+**Computation supplies the extra bits. The seed supplies the randomness.**
+
+## How does HMAC use SHA-256?
+
+The venue chooses **HMAC-SHA-256**. First prepare the key $K_0$ to match the hash block size. For SHA-256, hash a key longer than 64 bytes first, then pad with zero bytes as needed to reach 64 bytes.
+
+<MathBox label="Follow the inner digest into the second hash">
+<div slot="formula">
+
+$$
+\begin{aligned}
+d &= H((K_0\oplus\mathrm{ipad})\parallel m)\\
+t &= H((K_0\oplus\mathrm{opad})\parallel d)
+\end{aligned}
+$$
+
+</div>
+
+$H$ is SHA-256. The symbol $\oplus$ means bitwise XOR. The inner pad repeats byte $\mathtt{36}$ and the outer pad repeats byte $\mathtt{5c}$, both written in hex. Each pad fills one block. The full tag is 32 bytes.
+
+</MathBox>
+
+Look at the second line. Its last input is the inner digest $d$. The scanner can compute both lines because it has the same key. That also means it can create tags. A third party looking only at the tag cannot tell which device made it. See [RFC 2104, section 2](https://www.rfc-editor.org/rfc/rfc2104.html#section-2) for the construction.
+
+## How can one secret give us two keys?
+
+Suppose the venue also sends private updates. We want one key for authenticating roots and another for encryption. Can both devices derive that pair locally?
+
+A **key derivation function** (KDF) does this. In [HKDF](https://www.rfc-editor.org/rfc/rfc5869.html#section-2), the first stage, **Extract**, takes the starting secret $S$ and a salt. The salt can be public. The secret still needs sufficient entropy.
+
+$$
+\mathrm{PRK}=\operatorname{HMAC}(\text{salt},S)
+$$
+
+The second stage, **Expand**, takes the pseudorandom key, a context string called $\mathrm{info}$ and the desired output length $L$ in bytes. Here we request 32 bytes for each purpose.
+
+<Figure caption="Fig. 3 — Follow each label down from the same PRK. The venue and scanner run this diagram independently with matching inputs.">
+  <KeySchedule />
+</Figure>
+
+What if we accidentally used the same label twice? With the same PRK, algorithm and length, both calls would return the same key. Distinct purpose labels give the two calls separate contexts.
+
+## Which root should the scanner trust?
+
+Return to the two green checks. A valid tag tells us that the update authenticates under the shared key. The scanner also needs **freshness**. Have the venue include the event identifier $e$, version $v$ and root $R$ in one unambiguous encoding.
+
+$$
+t=\operatorname{MAC}_{K_{\rm mac}}
+\big(\operatorname{encode}(e,v,R)\big)
+$$
+
+For each event the scanner remembers the highest accepted version and its root. It verifies the tag first. Only a strictly newer authenticated version advances this stored state.
+
+<Figure caption="Fig. 4 — Start with the 6:00 update. Deliver version 2, then send version 1 again. Watch the tag check and the update decision separately.">
+  <GateScanner />
+</Figure>
+
+The scanner can reject an old update after it has seen a newer one. A second scanner that stayed offline may still know only Root A. A version number cannot tell it about an update it never received.
+
+## Which input changes inside the ZK check?
+
+The scanner chooses the trusted root as a **public input**. Alice supplies the proof. For her original proof $\pi_A$, with the other inputs held fixed, the example gives
+
+$$
+\begin{aligned}
+\operatorname{VerifyZK}(R_A,\pi_A)&=1\\
+\operatorname{VerifyZK}(R_B,\pi_A)&=0.
+\end{aligned}
+$$
+
+The venue removed her ticket from the new tree. Her old proof still speaks about Root A. It cannot establish membership under Root B.
+
+<KeyTakeaways>
+
+- **PRF and PRG.** A keyed function answers chosen inputs. A generator expands a seed into a longer pseudorandom string.
+- **MAC and freshness.** A genuine message can be old. Authenticate the version and remember the latest accepted state per event.
+- **KDF.** Use a distinct context for each purpose and agree on the inputs at both devices.
+- **Zero knowledge.** The verifier’s choice of public root determines which ticket list Alice must prove membership in.
+
+</KeyTakeaways>
+
+The ticket root is public. What if the next message contains private information? In **Symmetric Encryption & AEAD**, we’ll see how authenticated encryption protects both the contents and their integrity.

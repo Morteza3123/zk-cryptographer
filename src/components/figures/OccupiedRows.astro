@@ -5,7 +5,7 @@ const initial = [2, 5, 15];
   <div role="group" aria-label="Select earlier queries" class="cells">
     {Array.from({ length: 16 }, (_, i) => (
       <button type="button" class="cell" aria-label={`First message ${i+1}`}
-        aria-pressed={String(initial.includes(i+1))}>{i+1}</button>
+        aria-pressed={initial.includes(i+1) ? "true" : "false"}>{i+1}</button>
     ))}
   </div>
   <div class="result">

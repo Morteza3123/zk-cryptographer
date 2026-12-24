@@ -1,0 +1,156 @@
+---
+track: cryptography
+module: "Symmetric primitives"
+lessonNumber: "06"
+title: "Hash Functions in Depth"
+duration: "8:49"
+description: "Two tickets get the same SHA-256 digest. Inspect the bytes, fix the encoding, then follow Alice’s private Merkle path to the public root at the concert gate."
+order: 6
+youtubeHref: "https://www.youtube.com/watch?v=FT-NwL92Cj4"
+prevTitle: "Idealized Models"
+prevHref: "/learn/cryptography/idealized-models"
+nextTitle: "PRGs, PRFs, MACs & KDFs"
+nextHref: "/learn/cryptography/prgs-prfs-macs-and-kdfs"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import TicketBytes from "../../components/figures/TicketBytes.astro";
+import HashDesigns from "../../components/figures/HashDesigns.astro";
+import TicketPath from "../../components/figures/TicketPath.astro";
+
+**Before you start**, review [Cryptography 02 — Probability for Cryptography](/learn/cryptography/probability-for-cryptography), [03 — Security Games & Reductions](/learn/cryptography/security-games-and-reductions) and [05 — Idealized Models](/learn/cryptography/idealized-models).
+
+## Did we just find a collision?
+
+Alice buys a ticket for row 12, seat 3. Bob buys row 1, seat 23. The venue hashes their seat assignments with SHA-256. Both digests start with **a665a459**. All the remaining digits match too.
+
+Before blaming the hash function, ask a simpler question. How many different byte strings did it receive?
+
+<Figure caption="Fig. 1 — Compare the bytes under each ticket. Switch to fixed widths and watch the digests change. The row is blue and the seat is gold.">
+  <TicketBytes />
+</Figure>
+
+The venue wrote the two decimal numbers side by side. Both tickets became the text “123”. In UTF-8 those three characters occupy the bytes $\mathtt{31\ 32\ 33}$ in hexadecimal. The hash function saw the same message twice.
+
+For rows and seats from 0 to 99, we can reserve two decimal digits per field. Alice gets “1203” and Bob gets “0123”. A decoder can now recover the pair by splitting after the second digit. For variable-size fields, a protocol can specify lengths explicitly.
+
+## What does collision resistance mean?
+
+A hash function $H$ accepts messages of varying lengths and returns a fixed-length **digest**. Imagine a tiny digest with six bits. There are $2^6=64$ possible answers. Hash 65 distinct messages and at least two must share a digest.
+
+<MathBox label="A collision">
+<div slot="formula">
+
+$$
+x \ne y \quad\text{and}\quad H(x)=H(y)
+$$
+
+</div>
+
+Here $x$ and $y$ are the actual byte strings. Collision resistance means that an efficient adversary has negligible probability of producing such a pair in the security game. The counting argument only establishes that pairs exist.
+
+</MathBox>
+
+The same equation appears in several games. What changes is **who chooses the inputs**.
+
+| Game | What you receive | What you must return |
+| --- | --- | --- |
+| Preimage | A digest $d$ of a sampled message | Any $x$ with $H(x)=d$ |
+| Second preimage | A sampled message $x$ | A different $y$ with $H(y)=H(x)$ |
+| Collision | The hash specification | Two distinct messages with equal digests |
+
+In the first game, any matching message counts. In the last game, any matching pair counts. That distinction connects the last game to the [birthday example in Lesson 02](/learn/cryptography/probability-for-cryptography).
+
+## How does a hash know what a byte string means?
+
+A Merkle tree uses the same hash function for two jobs. A leaf represents a ticket. A parent represents an ordered pair of child digests. Give each job its own leading byte. This is **domain separation**.
+
+<MathBox label="Two domains, one hash function">
+<div slot="formula">
+
+$$
+\begin{aligned}
+L(t) &= H(\mathtt{00}\parallel E(t))\\
+P(a,b) &= H(\mathtt{01}\parallel a\parallel b)
+\end{aligned}
+$$
+
+</div>
+
+$E$ is our agreed ticket encoding. Each prefix is one byte written in hex, and $\parallel$ means concatenate. The child digests have a fixed width. The order of $a$ and $b$ matters.
+
+</MathBox>
+
+Try reading the first byte as a verb. A zero says “read a ticket”. A one says “read two child digests”. The field widths then tell the reader where each item ends. The prefix and the field widths solve different problems.
+
+## How can a million tickets fit into 256 bits?
+
+They cannot be recovered from those 256 bits. What we can do is process a long file a block at a time and keep a short summary of the work so far.
+
+**SHA-256** pads the input, splits it into 512-bit blocks and starts with a specified 256-bit state $h_0$. Each compression step takes the previous state and the next block $B_i$.
+
+$$
+h_i=C(h_{i-1},B_i),\qquad H(m)=h_k
+$$
+
+This is the Merkle–Damgård pattern. The final state is the digest. This design matters when choosing an authentication method. To avoid length-extension pitfalls, use a standard MAC such as HMAC for shared-key authentication.
+
+<Figure caption="Fig. 2 — Follow two padded blocks. SHA-256 passes a chaining value forward. SHA3-256 mixes a larger state and reads the result from its rate.">
+  <HashDesigns />
+</Figure>
+
+**SHA3-256** uses the Keccak sponge. Of its 1,600 state bits, 1,088 form the rate and 512 form the capacity. During absorption, each padded block is XORed into the rate, then a permutation mixes the entire state. During squeezing, SHA3-256 reads 256 bits from the rate.
+
+## Can you recognize the algorithm by its output length?
+
+Here are three digests of the five UTF-8 bytes in “apple”, with no newline. Look at the first eight hex digits before revealing the names.
+
+<Figure caption="Fig. 3 — All three digests have 64 hexadecimal digits. Each digit represents four bits.">
+  <HashDesigns digests />
+</Figure>
+
+A ZK circuit and the verifier must agree on the exact algorithm and encoding. For example, Ethereum’s Keccak-256 and standardized SHA3-256 use different suffixes. If a contract expects Keccak-256, choose that exact function and compare the circuit result with the contract on a known input.
+
+The algorithm specifications are [FIPS 180-4 for SHA-256](https://csrc.nist.gov/pubs/fips/180-4/upd1/final), [FIPS 202 for SHA-3](https://csrc.nist.gov/pubs/fips/202/final) and [RFC 7693 for BLAKE2s](https://www.rfc-editor.org/rfc/rfc7693).
+
+## What does Alice prove at the door?
+
+The venue adds a secret random ticket code to the row and seat. A seat number alone comes from a small, predictable set. The code gives Alice a private value that someone who knows the seating plan alone cannot supply.
+
+Alice’s ticket is the second leaf from the left. She knows her ticket $t$, the sibling leaf $s_0$ on her left and the sibling subtree $s_1$ on her right. The scanner supplies the public root $R$.
+
+<Figure caption="Fig. 4 — Trace the highlighted path from Alice’s leaf. Swap the bottom children to see why the private witness must include the path directions.">
+  <TicketPath />
+</Figure>
+
+<MathBox label="A membership relation for this path">
+<div slot="formula">
+
+$$
+\begin{aligned}
+u &= L(t)\\
+v &= P(s_0,u)\\
+R &\stackrel{?}{=} P(v,s_1)
+\end{aligned}
+$$
+
+</div>
+
+The circuit checks the equation using private inputs. The ZK proof lets the scanner verify membership without learning Alice’s seat. This example fixes the path to explain the calculation. A general membership circuit takes the path directions as private bits too.
+
+</MathBox>
+
+Now imagine Alice supplies a root from a tree that she created herself. Her proof could be perfectly valid for that tree. What tells the scanner that the venue approved it?
+
+<KeyTakeaways>
+
+- **Compare the bytes first.** Distinct tickets can collapse into a single input before hashing.
+- **Name the game.** A fixed target and a freely chosen pair ask different questions.
+- **Specify the protocol.** Include field boundaries, domain tags, child order and the exact hash function.
+- **Check the public input.** Membership is always relative to a particular root.
+
+</KeyTakeaways>
+
+In [PRGs, PRFs, MACs & KDFs](/learn/cryptography/prgs-prfs-macs-and-kdfs), the venue authenticates its updates. Two roots pass the check, but Alice’s ticket has been refunded. Which root should the scanner use?

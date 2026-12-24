@@ -1,0 +1,51 @@
+---
+const outputs = [47,6,56,17,35,26,12,52];
+---
+<div class="seeds">
+  <div class="inputs">
+    <strong>3-bit seed</strong>
+    <div class="choices" role="group" aria-label="Select seed">
+      {outputs.map((n,i) => <button type="button" value={n} aria-pressed={i===5}>{i.toString(2).padStart(3,"0")}</button>)}
+    </div>
+    <div role="status">G(101) = 011010</div>
+    <button type="button" class="all" aria-pressed="false">Show all 8 outputs</button>
+  </div>
+  <div class="grid" aria-hidden="true">
+    {Array.from({ length:64 },(_,i) => <span class:list={{ selected:i===26, possible:outputs.includes(i) }} />)}
+  </div>
+</div>
+<script>
+  document.querySelectorAll(".seeds").forEach(root => {
+    const options = root.querySelectorAll<HTMLButtonElement>(".choices button");
+    const cells = root.querySelectorAll(".grid span");
+    const all = root.querySelector<HTMLButtonElement>(".all")!;
+    const status = root.querySelector("[role=status]")!;
+    let selected = root.querySelector<HTMLButtonElement>(".choices [aria-pressed=true]")!;
+    function show(reveal:boolean) {
+      root.classList.toggle("reveal",reveal);
+      all.setAttribute("aria-pressed",String(reveal));
+      all.textContent = reveal ? "Show selected only" : "Show all 8 outputs";
+      const n = Number(selected.value);
+      options.forEach(b => b.setAttribute("aria-pressed",String(b===selected)));
+      cells.forEach((c,i) => c.classList.toggle("selected",i===n));
+      status.textContent = "G("+selected.textContent+") = "+n.toString(2).padStart(6,"0")
+        + (reveal ? " · 8 of 64 reachable" : "");
+    }
+    options.forEach(b => b.addEventListener("click", () => { selected=b; show(false); }));
+    all.addEventListener("click", () => show(!root.classList.contains("reveal")));
+  });
+</script>
+<style>
+  .seeds { display:flex; gap:1.3rem; justify-content:space-evenly; align-items:center; flex-wrap:wrap; font-size:.92rem; }
+  .inputs { text-align:center; max-width:245px; }
+  .choices,.grid { display:grid; gap:5px; }
+  .choices { grid-template-columns:repeat(4,1fr); margin:.6rem 0; }
+  .grid { width:min(216px,95%); grid-template-columns:repeat(8,1fr); }
+  .grid span { aspect-ratio:1; border-radius:4px; background:#243855; border:1px solid #547195; }
+  .reveal .possible { background:#80dfb4; }
+  .grid span.selected { background:#ffcf70; outline:2px solid #fff; }
+  button { cursor:pointer; background:#101e32; border:1px solid #547195; color:#b3dbff; font:600 .92rem monospace; padding:.7rem .53rem; border-radius:8px; }
+  button[aria-pressed=true], button:hover { color:#ffcf70; border-color:currentColor; }
+  .all { font:inherit; margin-top:.55rem; }
+  [role=status] { color:#8ce8ba; }
+</style>

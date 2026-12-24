@@ -1,0 +1,51 @@
+---
+import { createHash } from "node:crypto";
+const tickets = [["Alice","12","3"], ["Bob","1","23"]];
+const modes = ["Join digits","Two digits per field"];
+const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+---
+<div class="tickets">
+  <div class="switch" role="group" aria-label="Ticket encoding">
+    {modes.map((mode,i) => <button type="button" aria-pressed={i===0}>{mode}</button>)}
+  </div>
+  {modes.map((_,i) => (
+    <div hidden={i!==0}>
+      <div class="pair">
+        {tickets.map(([name,r,s]) => {
+          const row = r.padStart(i+1,"0"), seat = s.padStart(i+1,"0");
+          const value = row+seat;
+          return <div class="ticket">
+            <strong>{name}</strong>
+            <div>Row {r} · Seat {s}</div>
+            <div class="digits"><span>{row}</span><span>{seat}</span></div>
+            <div>Bytes · {Buffer.from(value).toString("hex").match(/../g)?.join(" ")}</div>
+            <div class="digest">{hash(value)}</div>
+          </div>
+        })}
+      </div>
+      <div class="result">{i===0 ? "One byte string → identical digests" : "Two byte strings → different digests here"}</div>
+    </div>
+  ))}
+</div>
+<script>
+  document.querySelectorAll(".tickets").forEach(root => {
+    const buttons = root.querySelectorAll("button");
+    const views = root.querySelectorAll<HTMLElement>(":scope > div:not(.switch)");
+    buttons.forEach((b,i) => b.addEventListener("click", () => {
+      buttons.forEach((button,j) => button.setAttribute("aria-pressed",String(i===j)));
+      views.forEach((view,j) => view.hidden = i!==j);
+    }));
+  });
+</script>
+<style>
+  .tickets { text-align:center; font-size:.9rem; }
+  .switch,.pair { display:flex; flex-wrap:wrap; gap:.65rem; justify-content:center; }
+  button { font:inherit; border:1px solid #536a85; color:#c6def2; background:#0b1525; border-radius:8px; padding:.55rem .8rem; cursor:pointer; }
+  button[aria-pressed=true] { color:#8ce8ba; border-color:currentColor; }
+  .ticket { flex:1 1 190px; min-width:0; padding:.9rem; background:#0b182a; border:1px solid #41648a; border-radius:12px; color:#c6def2; }
+  .pair { margin:.85rem 0; }
+  .digits { font:700 1.65rem monospace; letter-spacing:.12em; color:#85d2ff; border-top:1px dashed #41648a; margin-top:.5rem; padding:.7rem 0 .4rem; }
+  .digits span+span { color:#ffcf70; }
+  .digest { overflow-wrap:anywhere; font:.82rem/1.5 monospace; margin-top:.5rem; }
+  .result { color:#8ce8ba; }
+</style>
