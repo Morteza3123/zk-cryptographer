@@ -1,0 +1,82 @@
+---
+import { ballot } from "./encore";
+const votes = [1,0,1];
+---
+<div class="encore">
+  <div class="voters">
+    {votes.map((vote, i) => {
+      const r = 2 * (i+1);
+      const {u, v} = ballot(vote, r);
+      return (
+        <div>
+          <span>Fan {i+1}</span>
+          <button type="button" aria-label={"Fan " + (i+1) + " votes yes"} aria-pressed={vote === 1 ? "true" : "false"} data-r={r}>
+            {vote ? "Yes" : "No"}
+          </button>
+          <b>({u}, {v})</b>
+        </div>
+      );
+    })}
+  </div>
+  <div class="join" aria-hidden="true"><span>×</span></div>
+  <div role="status">
+    Combined ballot <b data-product>(2, 9)</b>
+    <div class="opened">After decryption <b data-value>4</b></div>
+    <div class="totals">
+      {[0,1,2,3].map(n => (
+        <div class:list={{match:n===2}}>
+          <b>{2**n}</b>
+          <span>{n} yes</span>
+        </div>
+      ))}
+    </div>
+    <div data-count>2 of 3 voted yes</div>
+  </div>
+</div>
+
+<script>
+  import { ballot, openBallot } from "./encore";
+  document.querySelectorAll(".encore").forEach(root => {
+    const buttons = [...root.querySelectorAll("button")];
+    const totals = [...root.querySelectorAll(".totals div")];
+    function refresh() {
+      let U = 1, V = 1;
+      for (const button of buttons) {
+        const yes = button.getAttribute("aria-pressed") === "true";
+        const {u, v} = ballot(Number(yes), Number(button.dataset.r));
+        button.textContent = yes ? "Yes" : "No";
+        button.nextElementSibling!.textContent = "(" + u + ", " + v + ")";
+        U = U * u % 23;
+        V = V * v % 23;
+      }
+      const {decoded} = openBallot(U,V);
+      const count = totals.findIndex((_, i) => 2 ** i === decoded);
+      root.querySelector("[data-product]")!.textContent = "(" + U + ", " + V + ")";
+      root.querySelector("[data-value]")!.textContent = String(decoded);
+      totals.forEach((cell, i) => cell.classList.toggle("match", i === count));
+      root.querySelector("[data-count]")!.textContent = count + " of 3 voted yes";
+    }
+    buttons.forEach(button => button.addEventListener("click", () => {
+      button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
+      refresh();
+    }));
+    refresh();
+  });
+</script>
+
+<style>
+  .encore { max-width:460px; margin:auto; text-align:center; font-size:.86rem; }
+  .voters, .totals { display:grid; grid-template-columns:repeat(3,1fr); }
+  .voters div { display:grid; gap:.45rem; color:#bcd8f7; }
+  button { font-family:inherit; font-size:.9rem; font-weight:600; line-height:2.5rem; border-radius:7px; cursor:pointer; padding:0; color:#d5e0ed; border:1px solid #5b7595; background:#0b182a; width:80%; justify-self:center; }
+  button[aria-pressed=true] { background:#204a79; color:white; border-color:#8ecaff; }
+  button:hover, button:focus-visible { border-color:white; }
+  b { font:600 .94rem monospace; color:#ffcf77; }
+  .join { position:relative; margin:.4rem auto 1rem; width:66.67%; height:1rem; border:solid #647b95; border-width:0 1px 1px; border-radius:0 0 8px 8px; }
+  .join span { position:absolute; bottom:-.8rem; left:50%; transform:translateX(-50%); background:var(--bg-alt); color:#aed6ff; font:1.55rem/1.6rem monospace; padding:0 .4rem; }
+  .opened { margin:.3rem 0 .7rem; }
+  .totals { grid-template-columns:repeat(4,1fr); gap:.3rem; }
+  .totals div { display:grid; border:1px solid #485b71; border-radius:7px; gap:.18rem; padding:.45rem 0; color:#c0ccdf; }
+  .totals .match { background:#0d3029; border-color:currentColor; color:#8ce8ba; }
+  [data-count] { margin-top:.6rem; color:#8ce8ba; font-weight:600; }
+</style>

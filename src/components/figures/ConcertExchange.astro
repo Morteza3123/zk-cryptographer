@@ -1,0 +1,74 @@
+---
+const parties = [
+  { name: "Venue", secret: "a", start: 3, received: 4 },
+  { name: "Scanner", secret: "b", start: 2, received: 8 },
+];
+---
+<div class="exchange">
+  <div class="ends">
+    {parties.map(({name, secret, start}) => (
+      <label>{name}
+        <span>Private {secret}</span>
+        <select aria-label={name + " private exponent " + secret}>
+          {Array.from({ length: 10 }, (_, i) => <option selected={i+1 === start}>{i+1}</option>)}
+        </select>
+      </label>
+    ))}
+  </div>
+  <div class="channel">
+    <div><span>2<sup>3</sup> ≡ 8</span></div>
+    <div><span>2<sup>2</sup> ≡ 4</span></div>
+  </div>
+  <div class="ends" role="status">
+    {parties.map(({start, received}) => (
+      <div class="result">{received}<sup>{start}</sup> ≡ 18</div>
+    ))}
+  </div>
+  <footer>Modulo 23 <button type="button">Reset</button></footer>
+</div>
+
+<script>
+  document.querySelectorAll(".exchange").forEach(root => {
+    const choices = [...root.querySelectorAll("select")];
+    const arrows = root.querySelectorAll(".channel span");
+    const results = root.querySelectorAll(".result");
+    function refresh() {
+      const secrets = choices.map(input => Number(input.value));
+      const sent = secrets.map(n => 2 ** n % 23);
+      secrets.forEach((secret, i) => {
+        const received = sent[1-i];
+        const channelPower = document.createElement("sup");
+        channelPower.textContent = String(secret);
+        arrows[i].replaceChildren("2", channelPower, " ≡ " + sent[i]);
+        results[i].replaceChildren(String(received), channelPower.cloneNode(true), " ≡ " + (received ** secret % 23));
+      });
+    }
+    choices.forEach(input => input.addEventListener("change", refresh));
+    root.querySelector("button")!.addEventListener("click", () => {
+      choices.forEach(input => input.value = input.querySelector<HTMLOptionElement>("option[selected]")!.value);
+      refresh();
+    });
+    refresh();
+  });
+</script>
+
+<style>
+  .exchange { max-width:490px; margin:auto; font-size:.88rem; }
+  .ends { display:flex; justify-content:space-between; text-align:center; }
+  label, .result { width:43%; }
+  label { font-weight:650; color:#add9ff; }
+  label:last-child { color:#ffcf77; }
+  label span { display:block; font-size:.78rem; font-weight:400; margin:.2rem 0; }
+  select, button { background:#0c192b; color:inherit; border:1px solid currentColor; border-radius:7px; padding:.45rem .8rem; font:inherit; cursor:pointer; }
+  select { min-width:70px; }
+  .channel { margin:1.1rem 19%; display:grid; gap:1.1rem; }
+  .channel div { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; position:relative; color:#99d1ff; }
+  .channel div:last-child { color:#ffcf77; }
+  .channel div::before, .channel div::after { content:""; height:2px; background:currentColor; }
+  .channel span { padding:0 .6rem; font:600 1rem monospace; }
+  .channel span::after { content:""; position:absolute; right:0; top:50%; width:9px; height:9px; border:solid currentColor; border-width:2px 2px 0 0; transform:translateY(-50%) rotate(45deg); }
+  .channel div:last-child span::after { right:auto; left:0; transform:translateY(-50%) rotate(-135deg); }
+  .result { color:#8ce8ba; border-radius:8px; border:1px solid #326959; background:#0d2525; padding:.7rem 0; font:600 .94rem monospace; }
+  footer { margin-top:.85rem; display:flex; align-items:center; justify-content:space-between; color:#bacce4; font-size:.8rem; }
+  button:hover, select:hover { color:white; }
+</style>

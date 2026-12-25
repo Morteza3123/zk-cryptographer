@@ -175,6 +175,12 @@ export const lessonManifest: Record<string, LessonModule[]> = {
         { num: "08", title: "Symmetric Encryption & AEAD", duration: "9:21", slug: "symmetric-encryption-and-aead" },
       ],
     },
+    {
+      module: "Public-key cryptography",
+      items: [
+        { num: "09", title: "Key Exchange & ElGamal", duration: "8:51", slug: "key-exchange-and-elgamal" },
+      ],
+    },
   ],
   fundamentals: [],
   "zk-development": [],

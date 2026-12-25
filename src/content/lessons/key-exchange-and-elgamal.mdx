@@ -1,0 +1,192 @@
+---
+track: cryptography
+module: "Public-key cryptography"
+lessonNumber: "09"
+title: "Key Exchange & ElGamal"
+duration: "8:51"
+description: "The venue sends 8, the scanner sends 4, and both get 18. Try Diffie–Hellman by hand, encrypt Alice’s ballot and count an encore vote with exponential ElGamal."
+order: 9
+youtubeHref: "https://youtu.be/0tyV0zC0U6g"
+prevTitle: "Symmetric Encryption & AEAD"
+prevHref: "/learn/cryptography/symmetric-encryption-and-aead"
+nextTitle: "RSA"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import ConcertExchange from "../../components/figures/ConcertExchange.astro";
+import EncoreBallot from "../../components/figures/EncoreBallot.astro";
+import EncoreTally from "../../components/figures/EncoreTally.astro";
+
+**Before you start**, review [Math 04 — Modular Arithmetic](/learn/math/modular-arithmetic) and [Math 11 — Groups & Cyclic Groups](/learn/math/groups-cyclic-groups) for the calculations. We’ll use [04 — Hardness Assumptions](/learn/cryptography/hardness-assumptions), [07 — PRGs, PRFs, MACs & KDFs](/learn/cryptography/prgs-prfs-macs-and-kdfs) and [08 — Symmetric Encryption & AEAD](/learn/cryptography/symmetric-encryption-and-aead) from the cryptography series.
+
+## When did they send 18?
+
+Last time, the venue sent a private instruction to the concert gate. **Send Alice to Room 16.** We gave both devices a secret key before the lesson started.
+
+Today the scanner is brand new. The venue is across town. You can watch every number they send.
+
+The venue sends **8**. The scanner sends **4**. Both write down **18**. Where did the third number come from?
+
+## Two public values, one secret
+
+We’ll work with powers of $g=2$ modulo $23$. These powers form a cyclic group of order $11$. The numbers are deliberately small enough to check by hand and far too small for security.
+
+The venue keeps $a=3$ private and sends $A=2^3=8$. The scanner keeps $b=2$ private and sends $B=2^2=4$. Each device takes the number it **received** and raises it to its **own** private exponent.
+
+<Figure caption="Fig. 1 — Change either private exponent. Only the two values on the arrows travel across the public channel. The green results are computed locally.">
+  <ConcertExchange />
+</Figure>
+
+At the venue, $4^3=64$. At the gate, $8^2=64$. Subtract $23$ twice and you get $18$ in both places. Try $a=4$ and $b=3$ above. The public values change, but the two results still agree.
+
+<MathBox label="Why Diffie–Hellman works">
+<div slot="formula">
+
+$$
+\begin{aligned}
+B^a &= (g^b)^a = g^{ba}\\
+A^b &= (g^a)^b = g^{ab}
+\end{aligned}
+$$
+
+</div>
+
+Both devices compute $Z=g^{ab}$ because $ab=ba$. Neither sends $Z$. Given only $g$, $g^a$ and $g^b$, computing $g^{ab}$ is the **computational Diffie–Hellman** (CDH) problem.
+
+</MathBox>
+
+The equations explain why the devices agree. The CDH assumption concerns how hard it is for an observer to compute the same value in a suitably chosen group.
+
+## Who is at the other end?
+
+The scanner received 8. What tells it that 8 came from the venue? Nothing in the exponentiation identifies the sender.
+
+Suppose we install the venue’s public **verification key** on the scanner during setup. The venue signs a record of the exchange, including both public values and the protocol context. The scanner verifies that signature against its own record. [TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3) uses a signature over the handshake transcript in certificate-based authentication.
+
+The devices feed their shared value and context into a [key derivation function](https://www.rfc-editor.org/rfc/rfc5869.html#section-3.1). For the venue’s instruction, the flow looks like this.
+
+$$
+\begin{aligned}
+K &= \operatorname{KDF}(Z,\text{context}) \\
+(C,T) &= \operatorname{Seal}_K(N,M,A_{\text{data}})
+\end{aligned}
+$$
+
+Here $M$ is the room instruction, $N$ is a nonce and $A_{\text{data}}$ is the visible event information. We’re back at the red envelope from the previous lesson.
+
+## Can Alice vote while the venue is offline?
+
+The concert ends. The venue asks **“Do you want an encore?”** Alice wants to send her answer privately, even if nobody at the venue is online to exchange messages with her.
+
+With **ElGamal encryption**, the venue publishes a separate encryption key $y=g^x$ in advance and keeps $x$ private. Alice checks that the public key belongs to the venue. She picks fresh random $r$ and represents her message by a group element $M$.
+
+<MathBox label="One public key, two ciphertext components">
+<div slot="formula">
+
+$$
+\begin{aligned}
+u &= g^r \\
+v &= M \cdot y^r \\[4pt]
+u^x &= g^{rx} = y^r \\
+M &= v \cdot (u^x)^{-1}
+\end{aligned}
+$$
+
+</div>
+
+Alice sends $(u,v)$. She computes the mask $y^r$ from the venue’s public key. The venue reconstructs the same mask as $u^x$ and multiplies by its inverse.
+
+</MathBox>
+
+Recognize the shared value? It’s Diffie–Hellman again. The [decisional Diffie–Hellman assumption](https://www.cs.utexas.edu/~dwu4/courses/fa21/static/lecture15.pdf#page=2) (DDH) says that in a suitable group, an efficient observer given $g$, $y$ and $u$ cannot reliably distinguish that mask from a uniform group element. This is the assumption behind ElGamal’s privacy against chosen-plaintext attacks.
+
+## Open one ballot by hand
+
+Use $x=3$, so $y=8$. Alice votes yes with $M=2$ and chooses $r=2$. Her mask is $8^2 \equiv 18 \pmod{23}$. She sends $(4,13)$ because $2\cdot18=36$ leaves remainder $13$.
+
+<Figure caption="Fig. 2 — Keep Alice’s vote fixed and change her randomness. The ciphertext changes while the recovered message stays the same. All arithmetic is modulo 23.">
+  <EncoreBallot />
+</Figure>
+
+The venue computes $4^3 \equiv 18$. The inverse of $18$ is $9$ because $18\cdot9=162=7\cdot23+1$. Multiplying $13$ by $9$ gives $117$, which leaves remainder $2$. That’s Alice’s yes.
+
+If we repeat this for every fan, the venue learns every answer. Can we open **just the total**?
+
+## Three voters and a result of four
+
+Write each vote $m$ in the exponent. A no becomes $g^0=1$ and a yes becomes $g^1=2$. Encrypting $M=g^m$ is called **exponential ElGamal**.
+
+Three fans vote yes, no and yes. Multiply the first entries of their ciphertexts together, then multiply the second entries together.
+
+$$
+\begin{aligned}
+U &= 4\cdot16\cdot18 \equiv 2 \\
+V &= 13\cdot2\cdot3 \equiv 9
+\end{aligned}
+\quad (\bmod\ 23)
+$$
+
+The venue removes one combined mask. It gets $9\cdot(2^3)^{-1} \equiv 4 \pmod{23}$. Only three people voted. How can the answer be four?
+
+<Figure caption="Fig. 3 — Switch any vote and match the decrypted value to the yes count. For comparison, the demo keeps the fans’ random exponents fixed at 2, 4 and 6. Each real encryption needs fresh randomness.">
+  <EncoreTally />
+</Figure>
+
+Four is the **encoding** of the total. Since $2^2=4$, two fans voted yes.
+
+<MathBox label="Why multiplying ciphertexts adds votes">
+<div slot="formula">
+
+$$
+\begin{aligned}
+U &= g^{\sum_i r_i}\\
+V &= g^{\sum_i m_i} U^x\\
+V \cdot (U^x)^{-1} &= g^{\sum_i m_i}
+\end{aligned}
+$$
+
+</div>
+
+The sum $\sum_i m_i$ means $m_1+m_2+m_3$. The masks combine into $U^x$. Removing it leaves the product of the encoded votes. Their exponents add. This is the **homomorphic property**. Our four possible totals have distinct encodings because the largest total is below the group order.
+
+</MathBox>
+
+## What if someone votes five?
+
+Suppose the second fan encrypts $g^5$ instead of $g^0$. The arithmetic gives $1+5+1=7$ yes votes from three people. Even checking the final count can miss a bad ballot. If the votes were $0,2,0$, the total would look perfectly reasonable.
+
+Before including a ballot, the verifier needs a **zero-knowledge proof** tied to that exact ciphertext. The public inputs include the group, the public key $y$ and the pair $(u,v)$. Alice’s private witness is $(m,r)$.
+
+<MathBox label="What Alice proves">
+<div slot="formula">
+
+$$
+\begin{gathered}
+\exists\,m,r \quad\text{such that}\\
+u=g^r,\quad v=g^m y^r\\
+m=0\quad\text{or}\quad m=1
+\end{gathered}
+$$
+
+</div>
+
+Alice proves she knows an opening that satisfies all three conditions. A yes and a no both pass. The proof reveals no additional information about which choice she made.
+
+</MathBox>
+
+**Did Alice vote twice?** Two valid ballots can come from the same person. The venue needs a separate eligibility check, such as marking a ticket as used for this poll when it accepts the first ballot.
+
+**Who can open individual ballots?** In our example the venue holds $x$, so it can. A voting system can share decryption authority among several trustees. A quorum cooperates to decrypt the aggregate. Privacy still depends on the trustees following that rule and on too few of them colluding to open individual ballots. [ElectionGuard](https://electionguard.vote/concepts/Structure_and_Processes/) shows how these ideas fit into a verifiable election.
+
+<KeyTakeaways>
+
+- **Diffie–Hellman** lets two devices compute the same secret. A signature can bind the exchange to the venue.
+- **ElGamal** lets Alice encrypt a message using a public key the venue published earlier.
+- **Exponential ElGamal** turns multiplication of encrypted pairs into addition of votes in the exponent.
+- **Zero knowledge** lets Alice prove her vote is a bit. Eligibility, duplicate voting and decryption authority each need their own checks.
+
+</KeyTakeaways>
+
+Next, we’ll explore **RSA** and see how a different kind of modular arithmetic gives us another way to build public-key cryptography.
