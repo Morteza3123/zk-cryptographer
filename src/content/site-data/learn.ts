@@ -180,6 +180,7 @@ export const lessonManifest: Record<string, LessonModule[]> = {
       items: [
         { num: "09", title: "Key Exchange & ElGamal", duration: "8:51", slug: "key-exchange-and-elgamal" },
         { num: "10", title: "RSA", duration: "9:03", slug: "rsa" },
+        { num: "11", title: "Digital Signatures", duration: "9:24", slug: "digital-signatures" },
       ],
     },
   ],

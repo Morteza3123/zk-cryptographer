@@ -1,0 +1,76 @@
+<div class="nullifier-gates">
+  <div class="event">Event 42 · One signed ticket</div>
+  <div class="scanners">
+    {[1,2].map(n => (
+      <div class="scanner" data-state="idle">
+        <button type="button" data-gate={n}>Scan at Gate {n}</button>
+        <svg viewBox="0 0 130 90" aria-hidden="true">
+          <path d="M12 85H120" stroke="#516678" stroke-width="2"/>
+          <rect x="94" y="46" width="17" height="38" rx="3" stroke="#73bfff" fill="#133452" stroke-width="2"/>
+          <g class="arm">
+            <path d="M102 47H23" stroke="#f6fbff" stroke-width="9"/>
+            <path d="M102 47H23" stroke="#f15c70" stroke-width="9" stroke-dasharray="10 10"/>
+          </g>
+          <circle cx="102" cy="47" r="6" fill="#91d0ff"/>
+        </svg>
+        <span data-proof>Waiting</span>
+        <b data-tag>—</b>
+        <strong>Closed</strong>
+      </div>
+    ))}
+  </div>
+  <div class="ledger" role="status">Shared list is empty</div>
+  <button type="button" data-reset>Reset both gates</button>
+</div>
+
+<script>
+  document.querySelectorAll(".nullifier-gates").forEach(root => {
+    const gates = root.querySelectorAll<HTMLElement>(".scanner");
+    const ledger = root.querySelector(".ledger")!;
+    let scans = 0;
+    let first = "";
+    gates.forEach(gate => {
+      const button = gate.querySelector("button")!;
+      button.addEventListener("click", () => {
+        const admitted = scans === 0;
+        const id = button.dataset.gate!;
+        if (admitted) first = id;
+        scans++;
+        gate.dataset.state = admitted ? "open" : "used";
+        gate.querySelector("[data-proof]")!.textContent = "Proof " + scans + " valid";
+        gate.querySelector("[data-tag]")!.textContent = "Tag N";
+        gate.querySelector("strong")!.textContent = admitted ? "Admitted" : "Already used";
+        ledger.textContent = "Tag N recorded at Gate " + first + (admitted ? " · Entry granted" : " · Repeat scan denied");
+      });
+    });
+    root.querySelector("[data-reset]")!.addEventListener("click", () => {
+      scans = 0;
+      first = "";
+      ledger.textContent = "Shared list is empty";
+      gates.forEach(gate => {
+        gate.dataset.state = "idle";
+        gate.querySelector("[data-proof]")!.textContent = "Waiting";
+        gate.querySelector("[data-tag]")!.textContent = "—";
+        gate.querySelector("strong")!.textContent = "Closed";
+      });
+    });
+  });
+</script>
+
+<style>
+  .nullifier-gates {max-width:480px;margin:auto;text-align:center;color:#caddf3;font-size:.86rem}
+  .event {color:#abd9ff;font-weight:600}
+  .scanners {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:1rem 0}
+  .scanner {display:grid;gap:.22rem;justify-items:center;align-content:start}
+  svg {width:130px;max-width:100%}
+  .arm {transform-origin:102px 47px}
+  @media (prefers-reduced-motion:no-preference) {.arm {transition:transform .35s ease}}
+  [data-state=open] .arm {transform:rotate(30deg)}
+  [data-state=open] strong,[data-state=used] span,[data-state=open] span {color:#8ce8ba}
+  [data-state=used] strong {color:#ff9999}
+  b {color:#ffce72;font:600 .93rem monospace}
+  .ledger {background:#0b1525;border:1px solid #375371;border-radius:8px;padding:.65rem;margin-bottom:.6rem}
+  button {color:#caddf3;border:1px solid #536a85;border-radius:7px;background:#102239;font:inherit;min-height:40px;padding:.42rem .55rem;cursor:pointer}
+  button:hover {border-color:currentColor}
+  [data-reset] {background:transparent;font-size:.8rem}
+</style>

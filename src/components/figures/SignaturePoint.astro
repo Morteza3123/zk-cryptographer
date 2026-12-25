@@ -1,0 +1,71 @@
+---
+const points = [];
+for (let x = 0; x < 17; x++) {
+  for (let y = 0; y < 17; y++) {
+    if ((y*y - x*x*x - 2*x - 2) % 17 === 0) points.push({x,y});
+  }
+}
+const axis = [0,4,8,12,16];
+---
+<div class="signature-point">
+  <svg viewBox="-23 -14 234 230" role="img" aria-label="Points on the example curve modulo 17. Gold highlights the calculated point and its x-coordinate.">
+    {axis.map(i => <g>
+      <path d={`M${12*i} 0v192 M0 ${12*i}h192`} stroke="#263b53" />
+      <text x={12*i} y="210" text-anchor="middle">{i}</text>
+      <text x="-8" y={196-12*i} text-anchor="end">{i}</text>
+    </g>)}
+    <path d="M0 0V192H192" stroke="#85a4c6" fill="none"/>
+    {points.map(({x,y}) => <circle cx={x*12} cy={192-y*12} r="3.4" fill="#91b9dd" />)}
+    <g data-point transform="translate(72,156)">
+      <line y2="36" stroke="#ffce72" stroke-width="2" stroke-dasharray="3 2" />
+      <circle r="5" fill="#ffce72"/>
+      <circle r="9" stroke="#ffce72" fill="none"/>
+    </g>
+  </svg>
+  <div class="calculation">
+    <label>Message hash z
+      <select><option>9</option><option>10</option></select>
+    </label>
+    <div class="work" role="status">
+      <span data-weight>7G + 11P</span>
+      <span data-sum>40G = 2G</span>
+      <b data-xy>X = (6, 3)</b>
+      <strong data-match="true">6 = r · Valid</strong>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".signature-point").forEach(root => {
+    const select = root.querySelector("select")!;
+    // Fixed public examples on the lesson curve. 7G = (0, 6).
+    function update() {
+      const u = Number(select.value) * 5 % 19;
+      const sum = u + 11 * 3;
+      const [x,y] = sum % 19 === 2 ? [6,3] : [0,6];
+      const point = root.querySelector("[data-point]")!;
+      point.setAttribute("transform", "translate(" + 12*x + "," + (192-12*y) + ")");
+      point.querySelector("line")!.setAttribute("y2", String(y*12));
+      root.querySelector("[data-weight]")!.textContent = u + "G + 11P";
+      root.querySelector("[data-sum]")!.textContent = sum + "G = " + sum % 19 + "G";
+      root.querySelector("[data-xy]")!.textContent = "X = (" + x + ", " + y + ")";
+      const result = root.querySelector("[data-match]")!;
+      result.setAttribute("data-match", String(x === 6));
+      result.textContent = x === 6 ? "6 = r · Valid" : "0 ≠ r · Invalid";
+    }
+    select.addEventListener("change", update);
+    update();
+  });
+</script>
+
+<style>
+  .signature-point {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1.25rem;color:#caddf3}
+  svg {width:232px;max-width:100%;fill:#acd1f3;font:11px monospace}
+  .calculation,.work {display:grid;gap:.7rem;text-align:center}
+  .work {font:1rem monospace}
+  b {color:#ffce72}
+  strong {color:#8ce8ba}
+  strong[data-match=false] {color:#ff9999}
+  label {font-size:.84rem}
+  select {margin-left:.45rem;border:1px solid #536a85;background:#102239;color:#caddf3;border-radius:6px;padding:.5rem;cursor:pointer}
+</style>
