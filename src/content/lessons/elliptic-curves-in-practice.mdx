@@ -1,0 +1,200 @@
+---
+track: cryptography
+module: "Public-key cryptography"
+lessonNumber: "12"
+title: "Elliptic Curves in Practice"
+duration: "9:49"
+description: "Follow Alice’s public key from a wallet to a scanner. Add curve points, read two compressed bytes and check the same point inside a ZK circuit."
+order: 12
+youtubeHref: "https://www.youtube.com/watch?v=FjJ-oa6576E"
+prevTitle: "Digital Signatures"
+prevHref: "/learn/cryptography/digital-signatures"
+nextTitle: "Pairings in Practice"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import JacobianCheck from "../../components/figures/JacobianCheck.astro";
+import ScalarSteps from "../../components/figures/ScalarSteps.astro";
+import PointEncoding from "../../components/figures/PointEncoding.astro";
+
+**Before you start**, review [Math 04 — Modular Arithmetic](/learn/math/modular-arithmetic), [Math 05 — Modular Inverses & Fermat’s Little Theorem](/learn/math/modular-inverses-fermats), [Math 11 — Groups & Cyclic Groups](/learn/math/groups-cyclic-groups), [Math 12 — Elliptic Curves](/learn/math/elliptic-curves) and [Cryptography 11 — Digital Signatures](/learn/cryptography/digital-signatures).
+
+## Did Alice’s public key change?
+
+At the concert gate, the scanner needs Alice’s public key to verify her signature. You pause her wallet halfway through a calculation and see **three numbers**. On the graph you see **two coordinates**. The scanner receives **two bytes**.
+
+$$
+\begin{aligned}
+\text{Memory} &\quad (6,14,2)\\
+\text{Graph} &\quad (10,6)\\
+\text{Wire} &\quad \mathtt{02\ 0A}
+\end{aligned}
+$$
+
+How could you convince yourself that all three stand for the same key? Start with the one you can plot.
+
+## What does the wallet calculate?
+
+We’ll reuse the small curve from Digital Signatures. All coordinate arithmetic is modulo $17$. The curve has $19$ points including the identity $\mathcal O$. That’s why coordinates wrap around at $17$ while multiples of $G$ repeat after $19$ steps.
+
+$$
+y^2 \equiv x^3+2x+2 \pmod{17}
+$$
+
+Alice’s public key is $P=3G$. We know $G=(5,1)$ and $2G=(6,3)$. To add them, calculate the slope $m$ and then the coordinates of the sum.
+
+<MathBox label="Point addition · G + 2G">
+<div slot="formula">
+
+$$
+\begin{aligned}
+m &= \frac{3-1}{6-5}=2\\
+x &= 2^2-5-6\\
+  &= -7 \equiv 10\\
+y &= 2(5-10)-1\\
+  &= -11 \equiv 6
+\end{aligned}
+$$
+
+</div>
+
+So $G+2G=(10,6)$. We got lucky with the denominator. Dividing by $1$ took no work.
+
+</MathBox>
+
+## Where did 2G come from?
+
+Try adding $G$ to itself with the slope above. Both differences vanish. For doubling, use the tangent slope instead. On a short Weierstrass curve $y^2=x^3+ax+b$, the slope at a point with $y\ne 0$ is $(3x^2+a)/(2y)$ over our field.
+
+$$
+m=\frac{3\cdot5^2+2}{2\cdot1}
+=\frac{77}{2}\equiv\frac{9}{2}
+$$
+
+What number doubles to $9$ modulo $17$? Try $13$. Twice $13$ is $26$, which leaves $9$. Equivalently, the inverse of $2$ is $9$, so $9/2$ means $9\cdot9\equiv13$.
+
+$$
+\begin{aligned}
+x &=13^2-2\cdot 5\equiv6\\
+y &=13(5-6)-1\equiv3
+\end{aligned}
+$$
+
+That gives us $2G=(6,3)$. A modular inverse can cost many field multiplications. If the wallet has hundreds of steps ahead of it, can it postpone division?
+
+## Why store three numbers?
+
+The pair $(x,y)$ gives **affine coordinates**. In [Jacobian coordinates](https://www.hyperelliptic.org/EFD/g1p/auto-shortw-jacobian.html), the wallet keeps a triple $(X,Y,Z)$. For a finite point with $Z\ne0$, the conversion is
+
+$$
+x=\frac{X}{Z^2},\qquad y=\frac{Y}{Z^3}.
+$$
+
+Work backwards from Alice’s point. Pick $Z=2$. Multiply $10$ by $2^2$ and $6$ by $2^3$.
+
+$$
+\begin{aligned}
+X&=10\cdot 2^2=40\equiv6\\
+Y&=6\cdot 2^3=48\equiv14
+\end{aligned}
+$$
+
+There’s the triple from the wallet. Try another value of $Z$ below. Can you predict which triple you’ll see at $Z=1$?
+
+<Figure caption="Fig. 1 — Change Z to represent the same public point in another way. Then change Y alone and watch which equality fails.">
+  <JacobianCheck />
+</Figure>
+
+The wallet can use multiplications and squarings through a sequence of point operations. When it wants the affine pair again, it computes one inverse $u=Z^{-1}$ and reuses it for both $x=Xu^2$ and $y=Yu^3$.
+
+## How many additions does 13G take?
+
+Starting at $G$, you could add $G$ twelve more times. Instead, write $13$ in binary as $1101$. The first $1$ gives you $G$. For each remaining bit, double the running point. If the bit is $1$, also add $G$.
+
+<Figure caption="Fig. 2 — Follow the bits from left to right. At the zero bit, doubling takes you from 3G to 6G and finishes that bit.">
+  <ScalarSteps />
+</Figure>
+
+That’s **three doublings and two additions**. The same arithmetic appears in the growing binary prefixes $1,11,110,1101$, whose decimal values are $1,3,6,13$. This walkthrough is for paper calculations. Wallets handling secret scalars use carefully designed constant-time routines.
+
+## Why do the equations look different?
+
+A **curve equation** tells you which points belong to the curve. A **coordinate system** tells you how a calculation represents one of those points.
+
+- **Short Weierstrass** uses $y^2=x^3+ax+b$. Our example has $a=b=2$.
+- **Montgomery** curves include Curve25519, with $v^2=u^3+Au^2+u$ and $A=486662$. [X25519](https://www.rfc-editor.org/rfc/rfc7748#section-5) takes and returns a $u$-coordinate.
+- **Twisted Edwards** curves include the one used by Ed25519, with $-x^2+y^2=1+dx^2y^2$.
+
+Alice’s wallet kept the same short Weierstrass equation when it switched between affine and Jacobian coordinates. Now it needs to send a point to the scanner.
+
+## Can the scanner recover y from x?
+
+Send only $x=10$. Substituting it into the equation gives
+
+$$
+\begin{aligned}
+y^2 &\equiv 10^3+2\cdot10+2\\
+    &\equiv 2\pmod{17}.
+\end{aligned}
+$$
+
+There are two answers. $6^2=36$ and $11^2=121$ both leave $2$. One root is even and the other is odd. The scanner needs one more piece of information.
+
+<Figure caption="Fig. 3 — Switch the first byte. Both points have x = 10. Only one matches Alice’s key.">
+  <PointEncoding />
+</Figure>
+
+In the [SEC 1 compressed format](https://www.secg.org/sec1-v2.pdf) for a prime field, the prefix is **02** for even $y$ and **03** for odd $y$. The remaining bytes encode $x$. Our tiny field needs just one byte for $10$, written **0A** in hexadecimal. That’s why **02 0A** decodes to $(10,6)$.
+
+[Ed25519 uses a different encoding](https://www.rfc-editor.org/rfc/rfc8032#section-5.1.2). It stores $y$ in little-endian order and uses the highest bit of the final byte for the parity of $x$. The entire encoding takes 32 bytes.
+
+## Is being on the curve enough?
+
+On our classroom curve, $G$ generates the whole group of $19$ points. On another curve, a protocol might use a **subgroup** of large prime order $L$. If the full group has $8L$ points, the **cofactor** is $8$.
+
+$$
+h=\frac{\text{size of the full group}}{\text{size of the subgroup}}=8
+$$
+
+Suppose this protocol requires a nonidentity public key in that prime-order subgroup. After checking the encoding, coordinate range and curve equation, the scanner checks
+
+$$
+P\ne\mathcal O,\qquad [L]P=\mathcal O.
+$$
+
+Here $[L]P$ means adding $P$ to itself $L$ times starting at the identity. Why keep the first check? The identity itself would pass the second one. The exact validation rules depend on the protocol.
+
+## What exactly should a ZK circuit check?
+
+Return to the first diagram. The circuit computed $(X,Y,Z)$, and its public input is $(10,6)$. To check that the triple represents this finite point, multiply through by the denominators in the Jacobian formulas.
+
+<MathBox label="Same point · arithmetic modulo 17">
+<div slot="formula">
+
+$$
+\begin{aligned}
+Z &\ne 0\\
+10Z^2 &= X\\
+6Z^3 &= Y
+\end{aligned}
+$$
+
+</div>
+
+For $(6,14,2)$ the checks give $2\ne0$, $40\equiv6$ and $48\equiv14$. Both coordinates match without converting the triple back to affine form.
+
+</MathBox>
+
+Why include $Z\ne0$? If the circuit checked only the two equalities, the invalid triple $(0,0,0)$ would satisfy both for **any** public pair. A circuit can enforce the nonzero condition with a witness $w$ and the constraint $Zw=1$.
+
+<KeyTakeaways>
+
+- Alice’s wallet stored $(6,14,2)$, the graph showed $(10,6)$, and the scanner read **02 0A**. All three represent one public key.
+- The curve equation, the coordinate representation and the wire format answer different questions.
+- Checking that two representations agree and checking that a public key belongs to the required subgroup are separate tasks.
+
+</KeyTakeaways>
+
+Next, **Pairings in Practice**. We’ll put two curve points into a pairing. What kind of answer comes out?

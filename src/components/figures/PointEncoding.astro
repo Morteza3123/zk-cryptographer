@@ -1,0 +1,67 @@
+---
+const points = [];
+for (let x = 0; x < 17; x++) {
+  for (let y = 0; y < 17; y++) {
+    if ((y*y - x*x*x - 2*x - 2) % 17 === 0) points.push({x,y});
+  }
+}
+const axis = [0,4,8,12,16];
+---
+<div class="point-encoding">
+  <svg viewBox="-25 -16 240 235" role="img" aria-label="At x equals 10 the curve has two points, with y equal to 6 or 11. The ring marks the decoded point.">
+    {axis.map(i => <g>
+      <path d={`M${12*i} 0v192 M0 ${12*i}h192`} stroke="#263b53" />
+      <text x={12*i} y="210" text-anchor="middle">{i}</text>
+      <text x="-8" y={196-12*i} text-anchor="end">{i}</text>
+    </g>)}
+    <path d="M0 0V192H192" stroke="#85a4c6" fill="none"/>
+    <path d="M120 0V192" stroke="#ffce72" stroke-dasharray="4 3"/>
+    <text x="120" y="210" text-anchor="middle" fill="#ffce72">10</text>
+    {points.map(({x,y}) => <circle cx={x*12} cy={192-y*12} r={x===10 ? 5 : 3.2}
+      fill={x!==10 ? "#91b9dd" : y===6 ? "#8ce8ba" : "#c9a6ff"} />)}
+    <text x="132" y="64" fill="#c9a6ff">11</text>
+    <text x="132" y="124" fill="#8ce8ba">6</text>
+    <circle data-ring cx="120" cy="120" r="9" stroke="#fff" stroke-width="1.8" fill="none"/>
+  </svg>
+  <div class="reader">
+    <span>Choose a prefix</span>
+    <div role="group" aria-label="Compressed point prefix">
+      <button type="button" aria-pressed="true">02</button>
+      <button type="button" aria-pressed="false">03</button>
+    </div>
+    <div class="decoded" role="status" aria-atomic="true">
+      <b data-bytes>02 0A</b>
+      <span data-parity>x = 10 · even y</span>
+      <strong data-point>(10, 6)</strong>
+      <span data-key>Alice’s public key</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".point-encoding").forEach(root => {
+    const buttons = root.querySelectorAll("button");
+    buttons.forEach((button, index) => button.addEventListener("click", () => {
+      const odd = index === 1;
+      buttons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      root.querySelector("[data-ring]")!.setAttribute("cy", odd ? "60" : "120");
+      root.querySelector("[data-bytes]")!.textContent = odd ? "03 0A" : "02 0A";
+      root.querySelector("[data-parity]")!.textContent = odd ? "x = 10 · odd y" : "x = 10 · even y";
+      root.querySelector("[data-point]")!.textContent = odd ? "(10, 11)" : "(10, 6)";
+      root.querySelector("[data-key]")!.textContent = odd ? "The opposite point" : "Alice’s public key";
+      root.classList.toggle("odd", odd);
+    }));
+  });
+</script>
+
+<style>
+  .point-encoding {display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:1.2rem 2rem; color:#caddf3}
+  svg {width:248px; max-width:100%; fill:#acd1f3; font:11px monospace}
+  .reader,.decoded {display:grid; gap:.52rem; text-align:center; font-size:.88rem; min-width:10rem}
+  button {background:#0f2034; border:1px solid #536a85; border-radius:7px; color:#caddf3; font:600 1rem monospace; padding:.67rem 1rem; cursor:pointer}
+  button:hover,button:focus-visible {border-color:#9bd9ff}
+  button[aria-pressed=true] {background:#30281b; border-color:#ffce72; color:#ffce72}
+  b,strong {font:600 1.08rem monospace; color:#ffce72}
+  strong {color:#8ce8ba}
+  .odd strong {color:#c9a6ff}
+</style>

@@ -1,0 +1,69 @@
+<div class="jacobian-check">
+  <div class="controls">
+    <label>Scale Z <input aria-label="Scale Z" type="range" min="1" max="16" value="2" /> <b data-z>2</b></label>
+    <label><input type="checkbox" /> Add 1 to Y only</label>
+  </div>
+  <div role="status" aria-atomic="true">
+    <div class="representations">
+      <div>Public (x, y)<b>(10, 6)</b></div>
+      <span data-symbol aria-hidden="true">↔</span>
+      <div>Wallet (X, Y, Z)<b data-triple>(6, 14, 2)</b></div>
+    </div>
+    <div class="checks">
+      <span data-x>10 × 2² ≡ 6</span>
+      <span data-y>6 × 2³ ≡ 14</span>
+    </div>
+    <strong>Same point · mod 17</strong>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".jacobian-check").forEach(root => {
+    const scale = root.querySelector<HTMLInputElement>('input[type=range]')!;
+    const changed = root.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    const text = (selector: string, value: string) => {
+      root.querySelector(selector)!.textContent = value;
+    };
+    function update() {
+      const z = Number(scale.value);
+      const x = 10 * z ** 2 % 17;
+      const expected = 6 * z ** 3 % 17;
+      const y = (expected + Number(changed.checked)) % 17;
+      const match = y === expected;
+      text("[data-z]", String(z));
+      text("[data-triple]", `(${x}, ${y}, ${z})`);
+      text("[data-symbol]", match ? "↔" : "≠");
+      text("[data-x]", `10 × ${z}² ≡ ${x}`);
+      text("[data-y]", `6 × ${z}³ ≡ ${expected}` + (match ? "" : ` ≠ ${y}`));
+      text("strong", match ? "Same point · mod 17" : "Y fails the check · mod 17");
+      root.classList.toggle("mismatch", !match);
+    }
+    scale.addEventListener("input", update);
+    changed.addEventListener("change", update);
+    update();
+  });
+</script>
+
+<style>
+  .jacobian-check {color:#bcd2e9; text-align:center; font-size:.88rem}
+  .controls,.representations,.checks,label {display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.6rem 1.4rem}
+  label {gap:.45rem; cursor:pointer}
+  input {accent-color:#74c6ff; cursor:pointer; margin:0}
+  input[type=range] {width:7.6rem}
+  b,.checks {font:600 .97rem/1.5 monospace}
+  [data-z] {width:2ch; color:#ffce72}
+  .representations {margin:1rem 0; gap:.55rem}
+  .representations div {padding:.65rem; background:#0f2034; border:1px solid #33506e; border-radius:9px; min-width:9rem}
+  .representations b {display:block; color:#8ce8ba; margin-top:.28rem}
+  .representations [data-triple] {color:#d5b9ff}
+  [data-symbol] {font-size:1.55rem; color:#ffce72}
+  .checks {color:#e1eeff; gap:.2rem 1.6rem}
+  strong {display:block; color:#8ce8ba; margin-top:.65rem}
+  .mismatch :is(strong,[data-y],[data-symbol]) {color:#ffaaaa}
+  @media(max-width:540px) {
+    .representations {flex-direction:column; gap:.25rem}
+    [data-symbol] {line-height:1; transform:rotate(90deg)}
+    .mismatch [data-symbol] {transform:none}
+    .representations div {width:100%; box-sizing:border-box}
+  }
+</style>

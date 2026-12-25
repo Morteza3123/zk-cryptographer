@@ -1,0 +1,53 @@
+---
+const steps = [
+  {bit: "1", prefix: "1", action: "Start", result: "G", work: "Start at G", count: "0 doublings · 0 additions"},
+  {bit: "1", prefix: "11", action: "Double + G", result: "3G", work: "G → 2G → 3G", count: "1 doubling · 1 addition"},
+  {bit: "0", prefix: "110", action: "Double", result: "6G", work: "3G → 6G", count: "2 doublings · 1 addition"},
+  {bit: "1", prefix: "1101", action: "Double + G", result: "13G", work: "6G → 12G → 13G", count: "3 doublings · 2 additions"}
+];
+---
+<div class="scalar-steps">
+  <div class="bits" role="group" aria-label="Select a bit of 1101">
+    {steps.map((step,i) => (
+      <button type="button" aria-pressed={i===3 ? "true" : "false"} data-work={step.work} data-count={step.count} data-prefix={step.prefix}>
+        <span>Bit {i+1}</span>
+        <b>{step.bit}</b>
+        <span>{step.action}</span>
+        <strong>{step.result}</strong>
+      </button>
+    ))}
+  </div>
+  <div class="working" role="status" aria-atomic="true">
+    <span data-binary>1101 in binary</span>
+    <b>6G → 12G → 13G</b>
+    <span data-total>3 doublings · 2 additions</span>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".scalar-steps").forEach(root => {
+    const buttons = root.querySelectorAll("button");
+    buttons.forEach(button => button.addEventListener("click", () => {
+      buttons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      root.querySelector("[data-binary]")!.textContent = button.dataset.prefix + " in binary";
+      root.querySelector(".working b")!.textContent = button.dataset.work!;
+      root.querySelector("[data-total]")!.textContent = button.dataset.count!;
+    }));
+  });
+</script>
+
+<style>
+  .scalar-steps {text-align:center; color:#bcd2e9; font-size:.86rem}
+  .bits {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem}
+  button {display:grid; grid-template-rows:auto auto 1fr auto; align-items:center; gap:.3rem; background:#0f2034; color:inherit; font:inherit; border:1px solid #33506e; padding:.65rem .12rem; border-radius:9px; cursor:pointer}
+  button:hover,button:focus-visible {border-color:#9bd9ff}
+  button[aria-pressed=true] {border-color:#ffc864; background:#30281b; color:#ffdfaa}
+  button b {font:700 1.4rem monospace; color:#ffce72}
+  button strong {color:#8ce8ba; font:700 1.04rem monospace}
+  .working {display:grid; gap:.45rem; margin-top:1rem}
+  .working b {color:#e1eeff; font:600 1.12rem monospace}
+  @media(max-width:540px) {
+    .bits {gap:.22rem}
+    button {font-size:.74rem; line-height:1.3}
+  }
+</style>
