@@ -1,0 +1,185 @@
+---
+track: cryptography
+module: "Public-key cryptography"
+lessonNumber: "10"
+title: "RSA"
+duration: "9:03"
+description: "Work through RSA by hand, change one digit in a signed concert email and see exactly what Alice can prove in ZK Email after a refund."
+order: 10
+youtubeHref: "https://www.youtube.com/watch?v=Bw1O9cT-LUQ"
+prevTitle: "Key Exchange & ElGamal"
+prevHref: "/learn/cryptography/key-exchange-and-elgamal"
+nextTitle: "Digital Signatures"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import RsaPowers from "../../components/figures/RsaPowers.astro";
+import SignedSubject from "../../components/figures/SignedSubject.astro";
+import TicketProof from "../../components/figures/TicketProof.astro";
+
+**Before you start**, review [Math 04 — Modular Arithmetic](/learn/math/modular-arithmetic), [Math 05 — Modular Inverses & Fermat’s Little Theorem](/learn/math/modular-inverses-fermats) and [Math 18 — Euclid, CRT & Euler](/learn/math/euclid-crt-euler). We’ll also use [06 — Hash Functions in Depth](/learn/cryptography/hash-functions-in-depth) and [09 — Key Exchange & ElGamal](/learn/cryptography/key-exchange-and-elgamal).
+
+## Would you accept this screenshot?
+
+Alice wants to join a private chat for a concert. She shows the moderator a screenshot of an email from the venue. She’s covered her address, her seat number and the price she paid. One line is still visible.
+
+**Ticket confirmed for Event 42**
+
+Now imagine a second screenshot. Everything looks identical except for one digit. It says **Event 43**. Which one came from the venue?
+
+Last time, a ticket scanner used a digital signature to check who sent a public value. The original email can carry a signature too. To see how the moderator could check it, let’s start with a puzzle.
+
+## How does 13 turn back into 7?
+
+Cube $7$ and divide by $55$. The remainder is $13$ because $343 = 6 \cdot 55 + 13$. Now raise $13$ to the power $27$ and take the remainder again. We’re back at $7$.
+
+<Figure caption="Fig. 1 — Change the starting number. Follow it through both powers, taking the remainder modulo 55 at each step.">
+  <RsaPowers />
+</Figure>
+
+Try $8$. The middle number becomes $17$, and the second power brings you back to $8$. Why does the same exponent work both times?
+
+## Where did 27 come from?
+
+We chose two different primes, $p=5$ and $q=11$. Their product gives the **modulus** $n=55$. Euler’s totient counts the residues relatively prime to $n$.
+
+$$
+\varphi(55)=(5-1)(11-1)=40
+$$
+
+Choose the public exponent $e=3$. We want a private exponent $d$ that makes $ed$ leave a remainder of one when divided by $40$. That makes $d$ a **modular inverse** of $e$.
+
+<MathBox label="Choosing the two exponents">
+<div slot="formula">
+
+$$
+\begin{aligned}
+3d &\equiv 1 \pmod{40}\\
+3\cdot27 &= 81 = 2\cdot40+1
+\end{aligned}
+$$
+
+</div>
+
+The venue publishes $(n,e)=(55,3)$ and keeps $d=27$ and the primes private. These classroom numbers are tiny enough to calculate by hand. They’re far too small for security.
+
+</MathBox>
+
+## Why does the extra one matter?
+
+Raising a power to another power multiplies the exponents. Since $7$ and $55$ are relatively prime, Euler’s theorem gives $7^{40}\equiv1\pmod{55}$. Look at what happens to the two groups of forty.
+
+<MathBox label="The return trip, modulo 55">
+<div slot="formula">
+
+$$
+\begin{aligned}
+(7^3)^{27} &= 7^{81}\\
+&= 7^{40}\cdot7^{40}\cdot7\\
+&\equiv 1\cdot1\cdot7\\
+&\equiv 7 \pmod{55}
+\end{aligned}
+$$
+
+</div>
+
+The extra one in $81=2\cdot40+1$ leaves exactly one copy of the starting number.
+
+</MathBox>
+
+**What if you tried 5 in the diagram?** The round trip still works, although $5$ shares a factor with $55$. Modulo $5$, both $5$ and $5^{81}$ are zero. Modulo $11$, Fermat’s little theorem gives $5^{10}\equiv1$, so $5^{81}\equiv5$. The Chinese remainder theorem puts those two results together modulo $55$.
+
+## What happens if Alice encrypts twice?
+
+Alice wants to send a number privately to the venue. With **textbook RSA**, she uses the public key. The venue uses the private key to recover the number.
+
+$$
+\begin{aligned}
+c &= m^e\bmod n\\
+m &= c^d\bmod n
+\end{aligned}
+$$
+
+Alice sends $7$ twice. Both times the ciphertext is $13$. An observer can see the repetition. In [RSA-OAEP](https://www.rfc-editor.org/rfc/rfc8017.html#section-7.1), the sender encodes the message with a fresh random seed before applying the public operation. The same message can now produce different ciphertexts.
+
+Back in the concert chat, the moderator has a different question. Did the venue sign those exact words?
+
+## What does a signature check?
+
+The venue uses a separate signing key pair. For the arithmetic alone, reuse our classroom numbers and imagine that the encoded value to sign is $8$.
+
+$$
+\begin{aligned}
+s &= 8^{27}\bmod55=2\\
+s^e\bmod n &= 2^3\bmod55=8
+\end{aligned}
+$$
+
+The verifier gets $8$. If the expected value changes to $9$, the same signature fails. Try that idea with actual text below.
+
+<Figure caption="Fig. 2 — Your browser signs the original subject once with a temporary RSA key. Switch the event number to verify the same signature against different text. Only the subject text is signed in this demo.">
+  <SignedSubject />
+</Figure>
+
+Switch back to Event 42. The original signature passes again. The verification key and the signature stayed fixed while the input changed.
+
+## From an email to a number
+
+How do thousands of words fit into one RSA operation? A signature scheme hashes the data and encodes the result in a precisely defined format.
+
+- **[RSASSA-PKCS1-v1_5](https://www.rfc-editor.org/rfc/rfc8017.html#section-9.2)** includes padding, a hash algorithm identifier and the digest. The browser example uses this scheme with SHA-256.
+- **[RSA-PSS](https://www.rfc-editor.org/rfc/rfc8017.html#section-9.1)** typically includes a fresh random salt. Two signatures on the same message can look different and both verify.
+
+The verifier checks the entire encoding required by the scheme. For real applications, use a cryptographic library’s signing and verification functions.
+
+## Which parts of the email does DKIM cover?
+
+The venue’s mail server uses [DKIM](https://www.rfc-editor.org/rfc/rfc6376.html#section-3.7) with [RSA and SHA-256](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.1). It normalizes the email according to the agreed DKIM rules and hashes the body. The resulting body hash goes in the DKIM signature header.
+
+The server signs selected headers, including **From** and, in this example, **Subject**, together with the DKIM signature header with its signature value left empty. That binds the body hash to the signed headers. Changing $42$ to $43$ in the signed subject changes the signed data, even if the body hash stays the same.
+
+## Can Alice keep the email private?
+
+The moderator already knows the exact subject required for admission and has a trusted public key for the venue’s domain. Alice can run the signature check and the subject comparison **inside a zero-knowledge proof**.
+
+<MathBox label="The claim behind the chat invitation">
+<div slot="formula">
+
+$$
+\begin{gathered}
+\exists\,H,s\ \text{such that}\\
+\operatorname{Verify}(K,H,s)=1\\
+\land\ \operatorname{Subject}(H)=T
+\end{gathered}
+$$
+
+</div>
+
+The public inputs are the trusted key $K$ and expected subject $T$. Alice privately supplies the signed header data $H$ and signature $s$. The proof must extract the subject from the very same signed headers that pass verification.
+
+</MathBox>
+
+This is the idea behind **ZK Email**. For this claim, the moderator only needs the signed subject. A claim about the seat number in the body would also need to check the body against its signed hash. **ZK Passport** and **Anon Aadhaar** use a similar pattern with signed identity data.
+
+## What if Alice got a refund yesterday?
+
+<Figure caption="Fig. 3 — A model of the proof’s two checks. Change the moderator’s request or refund the ticket. Watch which result changes. This diagram simulates the claim without generating a ZK proof.">
+  <TicketProof />
+</Figure>
+
+Ask for Event 43. The signature on the original email still verifies, but the subject comparison fails. Now ask for Event 42 and issue a refund. **Both checks still pass.** The venue signed a confirmation in the past. The proof never looked up the ticket’s current status.
+
+If the chat requires a valid ticket today, the moderator needs fresh evidence from the venue. If membership is personal, the moderator also needs a way to connect the ticket to the person joining.
+
+<KeyTakeaways>
+
+- **RSA arithmetic** uses a pair of exponents that undo each other modulo the chosen modulus.
+- **Encryption** with OAEP uses fresh randomness. **Signatures** let a verifier check signed data against a trusted public key.
+- **ZK Email** can keep the email and signature private while proving a precise claim about signed content.
+- **A signed confirmation** can outlive a ticket. Ask exactly what the proof checked.
+
+</KeyTakeaways>
+
+Next, we’ll compare three digital signature schemes, **Schnorr, ECDSA and EdDSA**.

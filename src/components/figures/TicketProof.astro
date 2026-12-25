@@ -1,0 +1,64 @@
+<div class="ticket-proof">
+  <div class="inputs">
+    <div><small>Alice · Private</small>Signed email<br/>Event 42</div>
+    <label><small>Moderator · Public</small>Request
+      <select aria-label="Moderator’s requested event">
+        <option value="42">Event 42</option><option value="43">Event 43</option>
+      </select>
+    </label>
+  </div>
+  <div class="arrows" aria-hidden="true">↘ &nbsp; ↙</div>
+  <div role="status" class="checks">
+    <div>Venue signature <span>✓ Valid</span></div>
+    <div>Signed subject <span data-match>✓ Matches</span></div>
+    <div class="outcome">Proof <span data-proof>Passes</span></div>
+  </div>
+  <div class="ticket">
+    <div><small>Venue records · Outside the proof</small>
+      <span data-ticket role="status">Ticket active</span>
+    </div>
+    <button type="button">Issue refund</button>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".ticket-proof").forEach(root => {
+    const request = root.querySelector("select")!;
+    const button = root.querySelector("button")!;
+    const ticket = root.querySelector<HTMLElement>("[data-ticket]")!;
+    const checks = root.querySelector<HTMLElement>(".checks")!;
+    let refunded = false;
+    function update() {
+      // The venue signature stays valid. Only the public request changes.
+      const matches = request.value === "42";
+      checks.classList.toggle("mismatch", !matches);
+      checks.querySelector("[data-match]")!.textContent = matches ? "✓ Matches" : "✕ Differs";
+      checks.querySelector("[data-proof]")!.textContent = matches ? "Passes" : "Fails";
+      ticket.textContent = refunded ? "Ticket refunded" : "Ticket active";
+      button.textContent = refunded ? "Undo refund" : "Issue refund";
+    }
+    request.addEventListener("change", update);
+    button.addEventListener("click", () => { refunded = !refunded; update(); });
+    update();
+  });
+</script>
+
+<style>
+  .ticket-proof {max-width:500px;margin:auto;color:#e3edff;font-size:.88rem}
+  .inputs {display:grid;grid-template-columns:1fr 1fr;gap:.6rem;text-align:center}
+  .inputs > *, .checks {border:1px solid #405978;border-radius:10px;padding:.7rem;background:#0d1929}
+  .inputs div {border-color:#76548f;background:#21172f}
+  small {display:block;color:#abd9ff;font-size:.77rem;line-height:1.35;margin-bottom:.3rem}
+  .inputs div small {color:#dcacf7}
+  select,button {border:1px solid #536a85;color:inherit;background:#102239;font:inherit;border-radius:7px;cursor:pointer;padding:.4rem}
+  select {display:block;margin:.2rem auto 0;max-width:100%}
+  .arrows {font-size:1.28rem;text-align:center;color:#abc8e5}
+  .checks {max-width:330px;margin:auto}
+  .checks div,.ticket {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.25rem;padding:.23rem}
+  .checks span {color:#8ce8ba}
+  .checks .outcome {border-top:1px solid #405978;padding-top:.45rem;margin-top:.3rem;font-weight:650}
+  .mismatch [data-match], .mismatch [data-proof] {color:#ffa5af}
+  .ticket {border-top:1px dashed #6f8095;margin-top:1.25rem;padding-top:1rem;gap:.6rem}
+  .ticket span {font-weight:600;color:#ffcf77}
+  @media(max-width:480px){.inputs > * {padding:.52rem .25rem} .ticket-proof {font-size:.8rem} small {font-size:.71rem}}
+</style>

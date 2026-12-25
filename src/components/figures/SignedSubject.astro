@@ -1,0 +1,71 @@
+<div class="rsa-mail">
+  <div class="subject">
+    <svg viewBox="0 0 64 48" width="56" height="42" aria-hidden="true">
+      <g fill="#4a1423" stroke="#ff8995" stroke-width="2.5" stroke-linejoin="round">
+        <rect x="2" y="4" width="60" height="40" rx="4" />
+        <path d="M4 42 32 19 60 42M3 6 32 29 61 6" fill="#79243b"/>
+        <circle cx="32" cy="27" r="6" fill="#c23454" stroke="#ffcd75"/>
+      </g>
+    </svg>
+    <label>Ticket confirmed for Event
+      <select aria-label="Event in the email subject" disabled>
+        <option>42</option><option>43</option>
+      </select>
+    </label>
+  </div>
+  <div class="flow" aria-hidden="true">↓</div>
+  <div class="stamp">Original signature <code>RSA · SHA-256</code></div>
+  <div class="flow" aria-hidden="true">↓</div>
+  <div class="verdict" role="status">Verification requires JavaScript and Web Crypto.</div>
+</div>
+
+<script>
+  document.querySelectorAll(".rsa-mail").forEach(async root => {
+    const select = root.querySelector("select")!;
+    const stamp = root.querySelector("code")!;
+    const status = root.querySelector<HTMLElement>(".verdict")!;
+    const encode = (event: string) => new TextEncoder().encode("Ticket confirmed for Event " + event);
+    const algorithm = "RSASSA-PKCS1-v1_5";
+    function unavailable() {
+      select.disabled = true;
+      status.removeAttribute("data-valid");
+      status.textContent = "Signature verification is unavailable in this browser.";
+    }
+    try {
+      status.textContent = "Signing the original subject…";
+      const keys = await crypto.subtle.generateKey({
+        name: algorithm, hash: "SHA-256", modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1])
+      }, false, ["sign", "verify"]);
+      const signature = await crypto.subtle.sign(algorithm, keys.privateKey, encode("42"));
+      const prefix = Array.from(new Uint8Array(signature, 0, 6), byte => byte.toString(16).padStart(2, "0"));
+      stamp.textContent = prefix.join(" ") + "…";
+      async function verify() {
+        const event = select.value;
+        try {
+          const valid = await crypto.subtle.verify(algorithm, keys.publicKey, signature, encode(event));
+          if (event !== select.value) return;
+          status.dataset.valid = String(valid);
+          status.textContent = (valid ? "✓ Signature valid" : "✕ Signature mismatch") + " · Event " + event;
+        } catch { unavailable(); }
+      }
+      select.disabled = false;
+      select.addEventListener("change", verify);
+      await verify();
+    } catch { unavailable(); }
+  });
+</script>
+
+<style>
+  .rsa-mail {max-width:460px;margin:auto;text-align:center;font-size:.88rem;color:#d7e3f7}
+  .subject,.stamp,.verdict {border-radius:10px;border:1px solid #384e68;padding:.8rem;background:#101d31}
+  .subject,.stamp {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem}
+  .subject svg {flex:none}
+  label {font-weight:550}
+  select {cursor:pointer;color:#ffcf77;background:#231d11;font:600 1rem monospace;padding:.42rem;border:1px solid;border-radius:6px}
+  .flow {font-size:1.2rem;line-height:1.4;color:#9ebbdc}
+  .stamp code {color:#ffcf77;font-size:.85rem;white-space:nowrap}
+  .verdict {font-weight:600}
+  [data-valid="true"] {background:#0d2525;color:#8ce8ba;border-color:#326959}
+  [data-valid="false"] {background:#30141f;color:#ffa5af;border-color:#894452}
+</style>

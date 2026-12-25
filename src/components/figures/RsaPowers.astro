@@ -1,0 +1,53 @@
+<div class="rsa-powers">
+  <div class="path" role="status">
+    <div><small>Start</small><b data-start>7</b></div>
+    <div class="step"><span>^3</span>⟶</div>
+    <div><small>Remainder</small><b data-middle>13</b></div>
+    <div class="step"><span>^27</span>⟶</div>
+    <div><small>Result</small><b data-result>7</b></div>
+  </div>
+  <div class="work">
+    <span><span data-start>7</span><sup>3</sup> ≡ <span data-middle>13</span></span>
+    <span><span data-middle>13</span><sup>27</sup> ≡ <span data-result>7</span></span>
+    <small>mod 55</small>
+  </div>
+  <label>Starting number
+    <input type="range" min="0" max="54" value="7" />
+  </label>
+  <button type="button">Reset</button>
+</div>
+
+<script>
+  document.querySelectorAll(".rsa-powers").forEach(root => {
+    const input = root.querySelector("input")!;
+    function update() {
+      const start = input.valueAsNumber;
+      const middle = start ** 3 % 55;
+      const result = Number(BigInt(middle) ** BigInt(27) % BigInt(55));
+      for (const [name, value] of Object.entries({start, middle, result})) {
+        root.querySelectorAll("[data-" + name + "]").forEach(node => node.textContent = String(value));
+      }
+    }
+    input.addEventListener("input", update);
+    root.querySelector("button")!.addEventListener("click", () => {
+      input.value = input.defaultValue;
+      update();
+    });
+    update();
+  });
+</script>
+
+<style>
+  .rsa-powers {max-width:510px;margin:auto;display:grid;grid-template-columns:1fr auto;align-items:end;gap:1rem;font-size:.83rem;color:#caddf3}
+  .path,.work {grid-column:1/-1;display:flex;align-items:center;text-align:center;justify-content:space-between}
+  .path div {color:#abd9ff;display:grid;gap:.22rem}
+  .path div:nth-child(3) {color:#ffcf77}
+  .path div:last-child {color:#8ce8ba}
+  .path b {font:600 1.65rem monospace;border:1px solid currentColor;border-radius:10px;padding:.5rem .3rem;min-width:2.9rem;background:#0d1929}
+  .path small {font-size:clamp(.65rem,2.7vw,.8rem)}
+  .path .step {font:1.55rem/1 monospace;color:#90a8c1}
+  .step span {font:600 .85rem monospace}
+  .work {flex-wrap:wrap;gap:.5rem;justify-content:space-evenly;font:1rem monospace;background:#0b1525;padding:.6rem;border-radius:8px}
+  input {display:block;width:100%;margin:.5rem 0 0;accent-color:#80c8ff;cursor:pointer}
+  button {color:inherit;border:1px solid #536a85;border-radius:7px;background:#102239;font:inherit;padding:.45rem .8rem;cursor:pointer}
+</style>

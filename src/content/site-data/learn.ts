@@ -179,6 +179,7 @@ export const lessonManifest: Record<string, LessonModule[]> = {
       module: "Public-key cryptography",
       items: [
         { num: "09", title: "Key Exchange & ElGamal", duration: "8:51", slug: "key-exchange-and-elgamal" },
+        { num: "10", title: "RSA", duration: "9:03", slug: "rsa" },
       ],
     },
   ],
