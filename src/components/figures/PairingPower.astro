@@ -1,0 +1,42 @@
+---
+const cases = [1,2,3,4];
+---
+<div class="pairing-power">
+  <div class="select" role="group" aria-label="Choose a nonzero element of the base field">
+    {cases.map(n => <button type="button" aria-pressed={n===2 ? "true" : "false"} data-f={n}>f = {n}</button>)}
+  </div>
+  <div class="steps" aria-live="polite" aria-atomic="true">
+    <div class="before"><span>Before</span><strong>2 ≠ 1</strong></div>
+    <div class="work"><span data-exponent>2⁸ = 256</span><span data-div>256 = 51 × 5 + 1</span></div>
+    <div class="after"><span>After</span><strong>1</strong></div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".pairing-power").forEach(root => {
+    const buttons = root.querySelectorAll("button");
+    buttons.forEach(button => button.addEventListener("click", () => {
+      const f = Number(button.dataset.f);
+      const power = f ** 8;
+      buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      root.querySelector(".before strong")!.textContent = f === 1 ? "1 = 1" : f + " ≠ 1";
+      root.querySelector("[data-exponent]")!.textContent = f + "⁸ = " + power;
+      root.querySelector("[data-div]")!.textContent = power + " = " + Math.floor(power/5) + " × 5 + " + power%5;
+      root.querySelector(".after strong")!.textContent = String(power%5);
+    }));
+  });
+</script>
+
+<style>
+  .pairing-power {text-align:center;color:#cbe1f7}
+  .select {display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}
+  button {background:#102338;border:1px solid #456183;border-radius:.5rem;font:600 .94rem monospace;color:inherit;padding:.62rem .75rem;cursor:pointer}
+  button[aria-pressed=true] {border-color:#ffcd72;color:#ffda8b;background:#30281b}
+  button:hover,button:focus-visible {outline:2px solid #8ccaff;outline-offset:1px}
+  .steps {display:grid;grid-template-columns:1fr 2.6fr 1fr;align-items:center;gap:.7rem;margin-top:1.25rem}
+  .steps div {display:grid;gap:.36rem;font-size:.9rem}
+  .steps strong {color:#ffd27f;font:600 1.1rem monospace}
+  .after strong {color:#8ce8ba}
+  .steps .work {padding:.72rem .28rem;border:1px solid #436588;border-radius:.55rem;color:#e3efff;font:600 .98rem/1.4 monospace}
+  @media(max-width:640px){.steps{grid-template-columns:1fr}.steps .work{font-size:.84rem}button{padding:.52rem .32rem;font-size:.8rem}}
+</style>

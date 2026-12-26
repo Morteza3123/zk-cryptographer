@@ -1,0 +1,240 @@
+---
+track: cryptography
+module: "Public-key cryptography"
+lessonNumber: "13"
+title: "Pairings in Practice"
+duration: "9:35"
+description: "Follow Alice’s ticket through a Groth16 verifier. Try a pairing check, trace the Miller loop and see why the scanner waits until the final power to check for one."
+order: 13
+youtubeHref: "https://www.youtube.com/watch?v=nYaQ9OKvVjA"
+prevTitle: "Elliptic Curves in Practice"
+prevHref: "/learn/cryptography/elliptic-curves-in-practice"
+nextTitle: "Curve Cycles, Embedded Curves & Hash-to-Curve"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import PairingProduct from "../../components/figures/PairingProduct.astro";
+import PairingField from "../../components/figures/PairingField.astro";
+import MillerSketch from "../../components/figures/MillerSketch.astro";
+import PairingPower from "../../components/figures/PairingPower.astro";
+import Groth16Pairs from "../../components/figures/Groth16Pairs.astro";
+
+**Before you start**, review [Math 11 — Groups & Cyclic Groups](/learn/math/groups-cyclic-groups), [Math 13 — Bilinear Pairings](/learn/math/bilinear-pairings), [Math 21 — Extension Fields & Towers](/learn/math/extension-fields-towers) and [Cryptography 12 — Elliptic Curves in Practice](/learn/cryptography/elliptic-curves-in-practice).
+
+## What did the scanner return?
+
+Alice is at the gate for **Event 42**. Her phone sends a zero-knowledge proof that she has a valid ticket. The scanner checks four pairs of points and flashes **TRUE**.
+
+In the math series, we put two points into a pairing and got an element of a group. Where did the yes or no come from?
+
+$$
+e:G_1 \times G_2 \longrightarrow G_T
+$$
+
+The pairing computes a value in $G_T$. The verifier combines several such values and asks whether their product equals $1$, the identity of that group. Let's build that check with just two pairs first.
+
+## Can you predict the second answer?
+
+Pick generators $P$ and $Q$ of the two source groups. For this example, the groups have the same prime order $r$ and the pairing is nondegenerate. That makes $T=e(P,Q)$ a generator of $G_T$, so $T\ne 1$.
+
+Doubling the first point gives $e(2P,Q)=T\cdot T=T^2$. Now triple the second point. What happens to the exponent?
+
+$$
+\begin{aligned}
+e(2P,3Q) &= (T^2)^3 = T^6\\
+e(6P,Q) &= T^{6\cdot 1} = T^6
+\end{aligned}
+$$
+
+The two inputs changed, but the product of their multipliers stayed the same. That's **bilinearity**. In general, $e(aP,bQ)=T^{ab}$.
+
+## Why look for one?
+
+Divide the first result by the second. Equal values give a quotient of one. We can do the same check using multiplication because negating a point inverts its pairing value.
+
+<MathBox label="From equality to a product">
+<div slot="formula">
+
+$$
+\begin{aligned}
+e(-6P,Q)&=T^{-6}\\
+T^6\cdot T^{-6}&=T^0=1
+\end{aligned}
+$$
+
+</div>
+
+Replace $6P$ with $5P$. Which power survives the cancellation?
+
+</MathBox>
+
+<Figure caption="Fig. 1 — Choose the second pair. The verifier negates its first point when forming the product.">
+  <PairingProduct />
+</Figure>
+
+With $5P$, the product is $T^{6-5}=T$. With $7P$, it is $T^{-1}$. Both differ from one. The scanner can use the same test for a product with four terms.
+
+## Where does the result live?
+
+In the last lesson, the coordinate field had $17$ elements and the curve had $19$ points. Keep those two roles separate. On a pairing-friendly curve over a prime field, $p$ is the field size and $r$ is the order of the subgroups we use.
+
+We need a multiplicative subgroup of order $r$ for the pairing result. An extension field with $p^k$ elements has $p^k-1$ nonzero elements. They form a cyclic group, so a subgroup of order $r$ exists exactly when $r$ divides that count.
+
+<Figure caption="Fig. 2 — Try p = 5 and r = 3. The tiles count nonzero elements. Group them in threes and look for a remainder.">
+  <PairingField />
+</Figure>
+
+The base field gives us four nonzero elements. The degree-two extension gives us $25-1=24$. Three divides $24$, and the first positive degree that works is $k=2$. We call the smallest such $k$ the **embedding degree**.
+
+$$
+r\mid p^k-1,\qquad
+G_T\subseteq\mathbb F_{p^k}^{\times}
+$$
+
+This little field illustrates the count. We’ll use it again to test the last step of a pairing.
+
+## What happens inside the Miller loop?
+
+Remember computing $13G$ by doubling and sometimes adding a point? A Miller loop also follows a sequence of point operations. This time we keep **two running values**. One is a point $R$. The other is a field element $f$, initially $1$.
+
+In this sketch we start with $R=Q$ and keep $P$ fixed. The tangent at $Q$ helps us find $2Q$. We also evaluate a function built from that line at $P$.
+
+<Figure caption="Fig. 3 — Switch from doubling to addition. Follow the gold line and the two updates underneath. The real curve illustrates the geometry.">
+  <MillerSketch />
+</Figure>
+
+On a doubling round, the field value gets squared. An addition uses a new line and skips that square. Here $g_1$ and $g_2$ stand for each step’s line contribution, including any required denominator.
+
+$$
+\begin{aligned}
+R&\gets 2R & f&\gets f^2 g_1(P)\\
+R&\gets R+Q & f&\gets f g_2(P)
+\end{aligned}
+$$
+
+When the loop finishes, we keep $f$. Would it be safe to check $f=1$ right now?
+
+## Could two go in and one come out?
+
+Return to the field of $25$ elements. To map a nonzero value into the subgroup of order $3$, we raise it to the eighth power.
+
+<MathBox label="Final exponentiation">
+<div slot="formula">
+
+$$
+E=\frac{p^k-1}{r}=\frac{24}{3}=8
+$$
+
+</div>
+
+Why eight? Cube the result. For every nonzero $f$ in this field, $(f^8)^3=f^{24}=1$. So $f^8$ belongs to the subgroup of order three, including the possibility that it equals the identity.
+
+</MathBox>
+
+Test the power on $2$. This value comes from the original field of five elements, so we can do the arithmetic modulo five.
+
+$$
+\begin{aligned}
+2^8&=256=51\cdot 5+1\\
+2^8&\equiv 1\pmod 5
+\end{aligned}
+$$
+
+<Figure caption="Fig. 4 — Try all four nonzero base-field values. Watch the remainder after taking the eighth power.">
+  <PairingPower />
+</Figure>
+
+Why do all four choices give one? Every nonzero element of the **base field** satisfies $f^4=1$, so $f^8=1$ too. The full extension field has $24$ nonzero elements, and their eighth powers can reach all three target-group elements.
+
+The example explains why checking too early can change the answer. The input $2$ fails a comparison with one. Its final power passes.
+
+## How much work can the scanner share?
+
+Suppose two Miller loops produce $f_1$ and $f_2$. Both use the same final exponent $E$. The scanner can multiply first and take just one final power.
+
+$$
+f_1^E\cdot f_2^E=(f_1 f_2)^E
+$$
+
+There’s another saving inside the loop. If both pairs follow the same doubling schedule, a **multi-Miller loop** can track their product $f=f_1 f_2$. Since $f_1^2f_2^2=(f_1f_2)^2$, a doubling round needs only one square of the combined value.
+
+$$
+f\gets f^2\,g_1(P_1)\,g_2(P_2)
+$$
+
+Here the subscripts label the two pairs in one round. Each pair still contributes its own line evaluation.
+
+**Optimal Ate** pairings use the curve’s structure to shorten the loop. The precise steps depend on the curve. For both BN254 and BLS12-381, the embedding degree is $12$. One way to build the extension is the tower from Math 21.
+
+$$
+\mathbb F_p\subset\mathbb F_{p^2}
+\subset\mathbb F_{p^6}
+\subset\mathbb F_{p^{12}}
+$$
+
+The numbers in a curve’s name don’t tell you its security level in bits.
+
+## Where does Event 42 go?
+
+Alice’s Groth16 proof contains only three points, $A$, $B$ and $C$. The scanner already has a verification key and the public inputs. Suppose the first public input is the event number, $x_1=42$.
+
+The key contains points called $IC_0,IC_1,\ldots$. The scanner combines them with the public inputs to make one point $V$. If the event number is the only public input, the sum has just one term after $IC_0$.
+
+$$
+\begin{aligned}
+V &= IC_0+\sum_{i=1}^{n} x_i IC_i\\
+V_{\text{event}} &= IC_0+42\,IC_1
+\end{aligned}
+$$
+
+<Figure caption="Fig. 5 — Select a pair to trace its inputs. Which pairing can the venue compute before Alice arrives?">
+  <Groth16Pairs />
+</Figure>
+
+The pairing $e(\alpha,\beta)$ depends only on the verification key. The venue can save that value and compare it with a product of the other three terms. Here is the full equality before rearranging it.
+
+$$
+\begin{aligned}
+e(A,B) &= e(\alpha,\beta)\\
+       &\quad\cdot e(V,\gamma)\\
+       &\quad\cdot e(C,\delta)
+\end{aligned}
+$$
+
+Alternatively, put all four pairs into a single product check. Negate the first input of each pairing on the right, exactly as we did with $6P$.
+
+<MathBox label="The scanner’s pairing check">
+<div slot="formula">
+
+$$
+\begin{gathered}
+e(A,B)\,e(-\alpha,\beta)\\
+{}\cdot e(-V,\gamma)\,e(-C,\delta)\\
+\stackrel{?}{=}1
+\end{gathered}
+$$
+
+</div>
+
+Now change the event number from $42$ to $43$ while keeping the proof fixed. With all other inputs unchanged, $V$ moves by $IC_1$. Look back at the four pairs. Only the pair containing $V$ changes.
+
+</MathBox>
+
+That’s where the scanner’s **TRUE** came from. A pairing produced a group element. Comparing the product to one gave the scanner its yes or no.
+
+<KeyTakeaways>
+
+- Bilinearity lets us move a sign into a pairing input and turn an equality into a product check.
+- The Miller loop gives an intermediate value. Final exponentiation maps it into the target group.
+- Several pairs can share the final power and the squaring step in each common doubling round.
+- Alice sends three proof points. The verification key and public inputs supply the rest of the Groth16 equation.
+
+</KeyTakeaways>
+
+## What if another proof verifies Alice’s proof?
+
+Imagine doing the scanner’s arithmetic inside another proof. The base field of **BLS12-377** matches the scalar field of **BW6-761**. What work does that save the outer circuit?
+
+Next, **Curve Cycles, Embedded Curves & Hash-to-Curve**.

@@ -1,0 +1,45 @@
+---
+const degrees = [1,2];
+---
+<div class="pairing-field">
+  <div class="pick" role="group" aria-label="Select a field size">
+    {degrees.map(k => <button type="button" aria-pressed={k===1 ? "true" : "false"} data-k={k}>k = {k} · {5**k} elements</button>)}
+  </div>
+  <div class="blocks" aria-hidden="true">
+    {Array.from({length:8},(_,i) => <span hidden={i>0}><i></i><i></i><i></i></span>)}
+    <i class="extra"></i>
+  </div>
+  <div role="status" aria-atomic="true">
+    <strong>5 − 1 = 4</strong>
+    <div data-summary>One group of three and one left over.</div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".pairing-field").forEach(root => {
+    const buttons = root.querySelectorAll("button");
+    buttons.forEach(button => button.addEventListener("click", () => {
+      const larger = button.dataset.k === "2";
+      buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      root.querySelectorAll<HTMLElement>(".blocks span").forEach((el,i) => el.hidden = !larger && i > 0);
+      root.querySelector<HTMLElement>(".extra")!.hidden = larger;
+      root.querySelector("strong")!.textContent = larger ? "5² − 1 = 24 = 8 × 3" : "5 − 1 = 4";
+      root.querySelector("[data-summary]")!.textContent = larger ? "Eight groups of three. A subgroup of order three fits." : "One group of three and one left over.";
+    }));
+  });
+</script>
+
+<style>
+  .pairing-field {text-align:center;color:#cbe1f7;font-size:.95rem}
+  .pick,.blocks,.blocks span {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.55rem}
+  .blocks {min-height:5.7rem;margin:1.15rem auto;max-width:23rem;align-content:center}
+  .blocks span {border:1px solid #bf96e9;padding:.33rem;border-radius:.42rem;gap:.2rem}
+  .blocks i {width:1.1rem;height:1.1rem;border-radius:.23rem;border:1px solid #7ec9ff;background:#1d5991}
+  .blocks .extra {background:#77303a;border-color:#ff9393}
+  .blocks [hidden] {display:none}
+  button {border-radius:.5rem;padding:.54rem .75rem;cursor:pointer;background:#102338;border:1px solid #456183;font:inherit;color:inherit}
+  button[aria-pressed=true] {border-color:#ffcd72;color:#ffda8b;background:#30281b}
+  button:hover,button:focus-visible {outline:2px solid #8ccaff;outline-offset:1px}
+  strong {display:block;color:#ffda8b;font:600 1.12rem/1.6 monospace}
+  @media(max-width:480px){.blocks{max-width:12rem;min-height:3.3rem}.pick button{font-size:.79rem;padding:.48rem .3rem}}
+</style>

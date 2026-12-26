@@ -1,0 +1,72 @@
+---
+// A real-plane illustration of y² = x³ − x + 1. Sample through the turning point.
+const left = -1.324717957244746;
+const samples = Array.from({length:321},(_,i) => {
+  const t = (i-160)/160;
+  const x = left + (1.97-left)*t*t;
+  const y = Math.sign(t)*Math.sqrt(Math.max(0,x**3-x+1));
+  return (160+80*x).toFixed(2)+","+(103-36*y).toFixed(2);
+}).join(" ");
+---
+<div class="miller-sketch">
+  <div class="switch" role="group" aria-label="Select the Miller loop step">
+    <button type="button" aria-pressed="true">Double Q</button>
+    <button type="button" aria-pressed="false">Add Q to 2Q</button>
+  </div>
+  <svg viewBox="0 0 360 207" role="img" aria-label="Tangent at Q and reflection to 2Q. P stays fixed.">
+    <path d="M18 103H343M160 4V202" stroke="#455875"></path>
+    <polyline points={samples} fill="none" stroke="#77c7ff" stroke-width="2.7"></polyline>
+    <g class="tangent">
+      <path d="M30 161.5L338 22.9" stroke="#ffd16b" stroke-width="2"></path>
+      <path d="M80 139V67" stroke="#eef6ff" stroke-width="1.6" stroke-dasharray="4 3"></path>
+      <circle cx="80" cy="139" r="4" fill="#ffd16b"></circle>
+    </g>
+    <g class="secant">
+      <path d="M20 67H337" stroke="#ffd16b" stroke-width="2"></path>
+      <path d="M160 67V139" stroke="#eef6ff" stroke-width="1.6" stroke-dasharray="4 3"></path>
+      <circle cx="160" cy="67" r="4" fill="#ffd16b"></circle>
+      <circle cx="160" cy="139" r="5" fill="#d4abff"></circle>
+      <text x="169" y="158" fill="#d4abff">3Q</text>
+    </g>
+    <g fill="#d4abff">
+      <circle cx="240" cy="67" r="5"></circle><text x="229" y="49">Q</text>
+      <circle cx="80" cy="67" r="5"></circle><text x="57" y="48">2Q</text>
+    </g>
+    <g fill="#8ce8ba">
+      <circle cx="280" cy={103+36*Math.sqrt(2.875)} r="5"></circle><text x="294" y="161">P</text>
+    </g>
+  </svg>
+  <div class="update" role="status" aria-atomic="true">
+    <span>Point</span><strong>Q → 2Q</strong>
+    <span>Field value</span><b>f → f² · g₁(P)</b>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".miller-sketch").forEach(root => {
+    const buttons = root.querySelectorAll("button");
+    buttons.forEach((button,i) => button.addEventListener("click", () => {
+      buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      root.classList.toggle("adding",i===1);
+      root.querySelector("svg")!.setAttribute("aria-label",i ? "Line through Q and 2Q. Reflect the third intersection to get 3Q. P stays fixed." : "Tangent at Q and reflection to 2Q. P stays fixed.");
+      root.querySelector("strong")!.textContent = i ? "2Q → 3Q" : "Q → 2Q";
+      root.querySelector("b")!.textContent = i ? "f → f · g₂(P)" : "f → f² · g₁(P)";
+    }));
+  });
+</script>
+
+<style>
+  .miller-sketch {color:#cbe1f7}
+  .switch {display:flex;justify-content:center;gap:.55rem;flex-wrap:wrap}
+  button {background:#102338;border:1px solid #456183;border-radius:.5rem;font:600 .93rem/1.4 system-ui;color:inherit;padding:.5rem .76rem;cursor:pointer}
+  button[aria-pressed=true] {border-color:#ffcd72;color:#ffda8b;background:#30281b}
+  button:hover,button:focus-visible {outline:2px solid #8ccaff;outline-offset:1px}
+  svg {display:block;width:100%;max-width:470px;margin:.7rem auto}
+  text {font:600 16px monospace}
+  .secant,.adding .tangent {display:none}
+  .adding .secant {display:inline}
+  .update {display:grid;grid-template-columns:1fr 1.3fr;gap:.4rem 1rem;align-items:center;font-size:.94rem;text-align:right}
+  .update strong,.update b {text-align:left;font:600 1rem monospace;color:#d4abff}
+  .update b {color:#ffd16b}
+  @media(max-width:480px){button{font-size:.8rem;padding:.45rem}.update,.update b,.update strong{font-size:.85rem}}
+</style>

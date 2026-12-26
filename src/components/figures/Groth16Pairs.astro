@@ -1,0 +1,42 @@
+---
+const pairs = [
+  ["A","B","Proof","Alice sends A and B in her proof. They form the left side of the verification equation."],
+  ["C","δ","Proof + key","Alice sends C. The scanner reads δ from the verification key."],
+  ["V","γ","Inputs + key","The scanner uses Event 42 and the other public inputs to build V. The key supplies γ."],
+  ["α","β","Key only","Both points come from the verification key. The venue can compute this pairing once for that key."]
+];
+---
+<div class="groth-pairs">
+  <div class="pairs" role="group" aria-label="Inspect the source of each pairing">
+    {pairs.map(([left,right,source,detail],i) =>
+      <button type="button" aria-pressed={i===2 ? "true" : "false"} data-detail={detail}>
+        <span class="term">e(<b>{left}</b>, <b>{right}</b>)</span>
+        <span>{source}</span>
+      </button>
+    )}
+  </div>
+  <div class="source" role="status" aria-atomic="true">{pairs[2][3]}</div>
+</div>
+
+<script>
+  document.querySelectorAll(".groth-pairs").forEach(root => {
+    const buttons = root.querySelectorAll("button");
+    buttons.forEach(button => button.addEventListener("click", () => {
+      buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      root.querySelector(".source")!.textContent = button.dataset.detail!;
+    }));
+  });
+</script>
+
+<style>
+  .groth-pairs {color:#cbe1f7;text-align:center}
+  .pairs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+  button {display:grid;align-items:center;gap:.45rem;background:#102338;border:1px solid #456183;border-radius:.5rem;font:500 .84rem/1.35 system-ui;color:inherit;padding:.86rem .15rem;cursor:pointer}
+  button[aria-pressed=true] {border-color:#ffcd72;color:#ffda8b;background:#30281b}
+  button:hover,button:focus-visible {outline:2px solid #8ccaff;outline-offset:1px}
+  .term {font:600 1.07rem monospace;color:#ebf4ff}
+  .term b {color:#8ce8ba}
+  .term b + b {color:#d4abff}
+  .source {max-width:54ch;margin:.95rem auto 0;font-size:.95rem;line-height:1.55}
+  @media(max-width:640px){.pairs{grid-template-columns:1fr 1fr}.term{font-size:.96rem}}
+</style>

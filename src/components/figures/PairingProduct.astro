@@ -1,0 +1,53 @@
+---
+const choices = [5, 6, 7];
+---
+<div class="pairing-product">
+  <div class="controls" role="group" aria-label="Choose the second pair">
+    {choices.map(n => (
+      <button type="button" data-n={n} aria-pressed={n===6 ? "true" : "false"}>({n}P, Q)</button>
+    ))}
+  </div>
+  <div class="path">
+    <div><b>e(2P, 3Q)</b><span>2 × 3</span><strong>T<sup>6</sup></strong></div>
+    <div><b data-pair>e(6P, Q)</b><span data-factor>6 × 1</span><strong>T<sup data-power>6</sup></strong></div>
+  </div>
+  <div class="total" role="status" aria-atomic="true">
+    <span>T<sup>6</sup> · T<sup data-inverse>−6</sup> = <b data-result>T⁰ = 1</b></span>
+    <strong>Pass</strong>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".pairing-product").forEach(root => {
+    const choices = root.querySelectorAll("button");
+    choices.forEach(button => button.addEventListener("click", () => {
+      const n = Number(button.dataset.n);
+      choices.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      root.querySelector("[data-pair]")!.textContent = "e(" + n + "P, Q)";
+      root.querySelector("[data-factor]")!.textContent = n + " × 1";
+      root.querySelector("[data-power]")!.textContent = String(n);
+      root.querySelector("[data-inverse]")!.textContent = "−" + n;
+      root.querySelector("[data-result]")!.textContent = n === 6 ? "T⁰ = 1" : n === 5 ? "T ≠ 1" : "T⁻¹ ≠ 1";
+      root.querySelector(".total strong")!.textContent = n === 6 ? "Pass" : "Fail";
+      root.classList.toggle("failed", n !== 6);
+    }));
+  });
+</script>
+
+<style>
+  .pairing-product {color:#dae9fc;text-align:center;font:600 1rem/1.5 monospace}
+  .controls,.total {display:flex;justify-content:center;flex-wrap:wrap;gap:.45rem}
+  button {font:inherit;color:#c7e6ff;border:1px solid #456183;background:#102338;border-radius:8px;padding:.55rem .85rem;cursor:pointer}
+  button[aria-pressed=true] {border-color:#ffcd72;color:#ffda8b;background:#30281b}
+  button:hover,button:focus-visible {outline:2px solid #8ccaff;outline-offset:1px}
+  .path {display:grid;grid-template-columns:1fr 1fr;margin:1.3rem 0}
+  .path div {display:grid;gap:.28rem;align-items:center;color:#8ce8ba}
+  .path div + div {border-left:1px solid #40526a;color:#d4a9ff}
+  .path span {font-size:.87rem;color:#b5cce4}
+  .path strong {color:#ffd27f;font-size:1.35rem}
+  sup {font-size:.68em}
+  .total {align-items:center;border-top:1px solid #344d68;padding-top:.85rem;gap:.5rem 1rem}
+  .total strong {color:#8ce8ba}
+  .failed .total strong {color:#ff9797}
+  @media(max-width:480px){.pairing-product{font-size:.83rem}button{padding:.52rem .32rem}}
+</style>
