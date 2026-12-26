@@ -1,0 +1,181 @@
+---
+track: cryptography
+module: "Public-key cryptography"
+lessonNumber: "14"
+title: "Curve Cycles, Embedded Curves & Hash-to-Curve"
+duration: "9:23"
+description: "Square 10 in two fields, build a cycle by counting points and follow Event 42 from a message to a point on BLS12-381."
+order: 14
+prevTitle: "Pairings in Practice"
+prevHref: "/learn/cryptography/pairings-in-practice"
+nextTitle: "BLS Signatures & Aggregation"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import CurveFields from "../../components/figures/CurveFields.astro";
+import CurveGrid from "../../components/figures/CurveGrid.astro";
+import CurveFlow from "../../components/figures/CurveFlow.astro";
+
+**Before you start**, review [Math 06 — Finite Fields](/learn/math/finite-fields), [Cryptography 06 — Hash Functions in Depth](/learn/cryptography/hash-functions-in-depth), [12 — Elliptic Curves in Practice](/learn/cryptography/elliptic-curves-in-practice) and [13 — Pairings in Practice](/learn/cryptography/pairings-in-practice).
+
+## Who squared 10 correctly?
+
+At the gate for **Event 42**, the scanner verified Alice’s proof. Now the organizer wants a single proof that every ticket in a batch passed the check. That means running the scanner’s verification logic inside another proof.
+
+Start with one multiplication. Alice’s public key on our small example curve is $(10,6)$. The scanner squares the first coordinate and gets **15**. The circuit checking its work gets **5**.
+
+<Figure caption="Fig. 1 — Change the coordinate. Look for an input where both answers agree, then try 10.">
+  <CurveFields />
+</Figure>
+
+The scanner uses the **base field** of the curve. The coordinates live there. The generator has order $19$, so its multipliers live in the **scalar field**. A Groth16 circuit uses the scalar field of its proving curve. Our small curves model those field choices.
+
+$$
+\begin{aligned}
+100 &= 5\cdot17 + 15\\
+100 &= 5\cdot19 + 5
+\end{aligned}
+$$
+
+Both computations are correct. To check the scanner, we need the first remainder inside a circuit that naturally computes the second.
+
+## Would the circuit also accept 81?
+
+Ask the circuit to check $100 = 17q + s$. We want $q=5$ and $s=15$. Try $q=4$ and $s=13$ instead.
+
+<MathBox label="One equation, two accepted answers">
+<div slot="formula">
+
+$$
+\begin{aligned}
+17\cdot5+15 &= 100\\
+17\cdot4+13 &= 81\\
+100-81 &= 19 \equiv 0 \pmod{19}
+\end{aligned}
+$$
+
+</div>
+
+Even $0\le s < 17$ holds for both remainders. Which check is missing?
+
+</MathBox>
+
+The field equation loses track of wraparound. To establish the integer equality, a circuit can break the values into small pieces, check the carries between pieces and bound the intermediate values so that each check fits in the field. This extra bookkeeping is part of **non-native arithmetic**.
+
+## Can we choose a circuit that already fits?
+
+Write $p_A$ for the size of curve A’s prime base field and $r_A$ for its prime subgroup order. To check A’s coordinate arithmetic in a circuit built on B, we want $p_A=r_B$.
+
+That is the useful direction for **BLS12-377 → BW6-761**. It makes the base-field operations native. The circuit still has to implement the verifier, including any extension-field arithmetic.
+
+<Figure caption="Fig. 2 — Follow a coordinate into the other circuit. Switch between a one-way chain and a two-way cycle.">
+  <CurveFlow mode="cycle" />
+</Figure>
+
+For repeated verification in alternating directions, we want a second match as well.
+
+$$
+p_A=r_B,\qquad p_B=r_A
+$$
+
+## Can you close the loop by counting dots?
+
+Our first curve has $p_A=17$ and $r_A=19$. So curve B needs coordinates modulo $19$ and a subgroup of order $17$. Try these equations.
+
+$$
+\begin{aligned}
+A:\ y^2 &= x^3+2x+2 &&\pmod{17}\\
+B:\ y^2 &= x^3+2x+10 &&\pmod{19}
+\end{aligned}
+$$
+
+<Figure caption="Fig. 3 — Each dot is a pair (x, y) satisfying the equation. Count the dots on B, then include the point at infinity. Switch to A to verify the other direction.">
+  <CurveGrid />
+</Figure>
+
+Curve B has $16$ finite points. The point at infinity $\mathcal O$ brings the total to $17$. On A we get $18+1=19$. Both totals are prime, so each whole group has the order we need.
+
+Now the circuit on B computes $10^2\bmod 17=15$ directly. Reverse the roles and the fields line up again. **Pallas and Vesta** form the Pasta cycle. **BN254 and Grumpkin** also give this two-way match. A field match alone does not choose a recursive proof system for us.
+
+## How can Alice keep her seat private?
+
+The venue signs an encoded ticket containing **Event 42** and **Seat 7**. Alice wants to show that the venue signed a ticket for this event. Her seat number and signature stay inside the proof as witnesses. The circuit uses the venue’s trusted public key and binds the signature check to the public event number.
+
+<Figure caption="Fig. 4 — Choose a proving curve. The signature curve uses the circuit field for its coordinates. Only one direction is needed.">
+  <CurveFlow mode="embedded" />
+</Figure>
+
+For a BN254 circuit, **Baby Jubjub** is an embedded curve. Its twisted Edwards equation uses exactly the field the circuit already knows how to multiply in.
+
+$$
+168700x^2+y^2=1+168696x^2y^2
+$$
+
+Here the coordinates belong to $\mathbb F_{r_{\mathrm{BN254}}}$. For a circuit over the scalar field of BLS12-381, **Jubjub** and **Bandersnatch** are two other choices. The circuit still needs the signature scheme’s point and subgroup checks.
+
+## Can we make 13G from 5G?
+
+An **endomorphism** $\phi$ maps the curve group to itself and preserves addition. Suppose, just for this example, a cheap map gives us $\phi(G)=5G$. How many copies of $G$ are left after doubling that result?
+
+$$
+13G = 2\phi(G)+3G = 10G+3G
+$$
+
+The useful case is a large scalar. On a suitable subgroup, the map acts like multiplication by a known scalar $\lambda$. A GLV decomposition finds shorter signed pieces $k_1,k_2$ with
+
+$$
+\begin{aligned}
+k &\equiv k_1+\lambda k_2 \pmod r\\
+kG &= k_1G+k_2\phi(G).
+\end{aligned}
+$$
+
+The two shorter multiplications can share doubling steps. The small example illustrates the identity. Actual savings depend on the map and the cost of the split. **GLS** uses a related idea with a Frobenius-based map over an extension field.
+
+## Can a message be an x-coordinate?
+
+For the BLS signatures we’ll study next, the venue needs a point representing the message **Event 42**. Suppose a hash gives us $x=1$ on curve A. We would need $y^2\equiv 1+2+2=5\pmod{17}$.
+
+<Figure caption="Fig. 5 — Move the highlighted column on A. Try x = 1, then x = 10. How many y values does each one give you?">
+  <CurveGrid explore />
+</Figure>
+
+The possible squares modulo $17$ are $0,1,2,4,8,9,13,15,16$. Five is missing. At $x=10$, the right side is $2$, and both $6$ and $11$ work. Choosing an x-coordinate alone can leave us with zero answers or two.
+
+## How does Event 42 become a point?
+
+Follow the random-oracle suite for BLS12-381 $G_1$ in [RFC 9380, Section 8.8.1](https://www.rfc-editor.org/rfc/rfc9380.html#section-8.8.1). The **domain separation tag** identifies the intended use of the hash. For a fixed suite and tag, the same message bytes always lead to the same point.
+
+<Figure caption="Fig. 6 — Trace the two field elements through the helper curve. The branches meet before the final subgroup step.">
+  <CurveFlow mode="hash" />
+</Figure>
+
+First, hash the message to two field elements $u_0,u_1$. **Simplified SWU** maps each to a point on a helper curve. An **isogeny** is a map between curves that preserves the group operation. Here it carries the two points to the target curve.
+
+$$
+\begin{aligned}
+Q_i &= \mathrm{iso}\big(\mathrm{SSWU}(u_i)\big)\\
+H(m) &= \mathrm{clear\_cofactor}(Q_0+Q_1)
+\end{aligned}
+$$
+
+Adding two mapped points gives the distribution needed by this suite. **Cofactor clearing** puts the result in the required prime-order subgroup. Those steps serve different purposes.
+
+The venue can now sign by multiplying the point by its secret scalar $s$, giving $\sigma=sH(m)$.
+
+<KeyTakeaways>
+
+- A circuit can compute another curve’s coordinate arithmetic directly when the fields match.
+- A cycle matches the fields in both directions. An embedded signature curve needs one match.
+- A suitable endomorphism lets us express one scalar multiplication in shorter pieces.
+- Hash-to-curve turns message bytes into a subgroup point with a specified mapping and distribution.
+
+</KeyTakeaways>
+
+## What if a hundred venues sign?
+
+Suppose a hundred venues sign a hundred different messages. Can Alice carry a single signature point? What else would the scanner need to check it?
+
+Next, **BLS Signatures & Aggregation**.

@@ -1,0 +1,80 @@
+---
+interface Props { mode: "cycle" | "embedded" | "hash" }
+const {mode}=Astro.props;
+const cycle=mode==="cycle";
+const options=cycle ? ["Chain","Cycle"] : ["BN254","BLS12-381"];
+const matches=[
+  {from:"BLS12-377",to:"BW6-761",back:false},
+  {from:"Pallas",to:"Vesta",back:true}
+];
+---
+<div class="curve-flow">
+  {mode==="hash" ? (
+    <div class="pipeline">
+      <b>“Event 42” + domain tag</b>
+      <span>↓ &nbsp; Hash to field &nbsp; ↓</span>
+      <div class="branches">
+        {[0,1].map(i=><div>
+          <strong>u<sub>{i}</sub></strong>
+          <span>↓ SWU</span>
+          <b>Helper point {i}</b>
+          <span>↓ Isogeny</span>
+          <strong>Q<sub>{i}</sub></strong>
+        </div>)}
+      </div>
+      <span>↘ &nbsp; Add &nbsp; ↙</span>
+      <b>Q₀ + Q₁</b>
+      <span>↓ Clear cofactor</span>
+      <strong>H(m) ∈ G₁</strong>
+    </div>
+  ) : (
+    <>
+      <div role="group" aria-label={cycle?"Choose field relationship":"Choose proving curve"}>
+        {options.map((name,i)=><button type="button" aria-pressed={i===0?"true":"false"}>{name}</button>)}
+      </div>
+      <div aria-live="polite">
+        {cycle ? matches.map(({from,to,back},i)=>(
+          <div class="panel" hidden={i!==0}>
+            <div class="match"><b>{from}<small>base field</small></b><em>=</em><strong>{to}<small>scalar field</small></strong></div>
+            <div class="match"><b>{to}<small>base field</small></b><em class:list={{mismatch:!back}}>{back?"=":"≠"}</em><strong>{from}<small>scalar field</small></strong></div>
+            <span>{back?"Both directions match":"Only the first direction matches"}</span>
+          </div>
+        )) : options.map((name,i)=>(
+          <div class="panel" hidden={i!==0}>
+            <b>{i?"Jubjub or Bandersnatch":"Baby Jubjub"}<small>Signature curve coordinates</small></b>
+            <span>↓ Same field ↓</span>
+            <strong>{name} scalar field<small>Circuit arithmetic</small></strong>
+          </div>
+        ))}
+      </div>
+    </>
+  )}
+</div>
+<script>
+  document.querySelectorAll(".curve-flow").forEach(root=>{
+    const tabs=root.querySelectorAll("button");
+    const panels=root.querySelectorAll<HTMLElement>(".panel");
+    tabs.forEach((tab,i)=>tab.addEventListener("click",()=>{
+      tabs.forEach((t,j)=>t.setAttribute("aria-pressed",String(i===j)));
+      panels.forEach((p,j)=>p.hidden=i!==j);
+    }));
+  });
+</script>
+<style>
+  .curve-flow {text-align:center;font:600 clamp(.78rem,2.7vw,1rem)/1.5 monospace;color:#dcecff}
+  button {font:inherit;color:#c7e6ff;border:1px solid #456183;background:#102338;border-radius:8px;padding:.55rem .65rem;margin:0 .2rem .8rem;cursor:pointer}
+  button[aria-pressed=true] {border-color:#ffcd72;color:#ffda8b;background:#30281b}
+  button:focus-visible {outline:2px solid #8ccaff;outline-offset:2px}
+  .match,.branches {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.45rem}
+  .branches {grid-template-columns:1fr 1fr;gap:1rem}
+  .branches div,.pipeline,.panel {display:grid;align-items:center;gap:.6rem}
+  .panel[hidden]{display:none}
+  .pipeline,.panel {max-width:510px;margin:auto}
+  strong,b {color:#99dbff;border:1px solid #395f81;background:#102339;border-radius:8px;padding:.55rem .15rem;overflow-wrap:anywhere}
+  strong {color:#e2c1ff;border-color:#644684;background:#241c36}
+  small {display:block;color:#becfe3;font:500 .84rem/1.5 system-ui}
+  span,em {color:#ffd27f}
+  em {font:700 1.4rem monospace;color:#8ce8ba}
+  .mismatch {color:#ff9797}
+  @media(max-width:450px){.branches,.match{gap:.3rem}small{font-size:.72rem}}
+</style>

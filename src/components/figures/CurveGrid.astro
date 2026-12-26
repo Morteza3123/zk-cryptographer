@@ -1,0 +1,74 @@
+---
+interface Props { explore?: boolean }
+const {explore=false}=Astro.props;
+const curves = [{name:"A",p:17,b:2},{name:"B",p:19,b:10}];
+const ticks=(p:number)=>Array.from({length:p},(_,i)=>i);
+---
+<div class="curve-grid">
+  {!explore && <div role="group" aria-label="Select a curve">
+    {curves.map(({name},i)=><button type="button" aria-pressed={i===1?"true":"false"}>Curve {name}</button>)}
+  </div>}
+  {curves.slice(0,explore?1:2).map(({name,p,b},i)=>{
+    const dots=ticks(p).flatMap(x=>ticks(p).filter(y=>(x**3+2*x+b-y*y)%p===0).map(y=>({x,y})));
+    const width=16*(p-1);
+    return <div class="plot" hidden={!explore && i===0}>
+      <div>y² = x³ + 2x + {b} (mod {p})</div>
+      <svg viewBox={`-28 -16 ${width+46} ${width+46}`} role="img" aria-label={`Curve ${name} with ${dots.length} finite points. The horizontal axis is x and the vertical axis is y.`}>
+        {ticks(p).map(n=><g>
+          <path d={`M${n*16} 0v${width} M0 ${n*16}h${width}`} stroke="#30455f" fill="none" stroke-width=".8" />
+          {n%2===0 && <text x={n*16} y={width+17}>{n}</text>}
+          {n%2===0 && <text x="-15" y={width-n*16+4}>{n}</text>}
+        </g>)}
+        <text x={width+12} y={width+4}>x</text><text x="0" y="-7">y</text>
+        {explore && <rect x="10" y="-6" width="12" height={width+12} rx="5" />}
+        {dots.map(({x,y})=><circle cx={x*16} cy={width-y*16} r="4.6" data-x={x} data-y={y} fill={i?"#dab2ff":"#80d6ff"}><title>({x}, {y})</title></circle>)}
+      </svg>
+      {explore ? <label>x = <output>1</output>
+        <input type="range" min="0" max={p-1} value="1" />
+        <span role="status">y² ≡ 5 · No point</span>
+      </label> : <strong>{dots.length} finite + 1 at infinity = {dots.length+1}</strong>}
+    </div>
+  })}
+</div>
+<script>
+  document.querySelectorAll(".curve-grid").forEach(root=>{
+    const tabs=root.querySelectorAll("button");
+    const plots=root.querySelectorAll<HTMLElement>(".plot");
+    tabs.forEach((tab,i)=>tab.addEventListener("click",()=>{
+      tabs.forEach((t,j)=>t.setAttribute("aria-pressed",String(i===j)));
+      plots.forEach((p,j)=>p.hidden=i!==j);
+    }));
+    const input=root.querySelector("input");
+    if(!input) return;
+    const update=()=>{
+      const x=input.valueAsNumber;
+      const ys:string[]=[];
+      root.querySelectorAll<SVGCircleElement>("circle").forEach(dot=>{
+        const hit=Number(dot.dataset.x)===x;
+        if(hit) ys.push(dot.dataset.y!);
+        dot.classList.toggle("hit",hit);
+      });
+      const column=root.querySelector("rect")!;
+      column.setAttribute("x",String(16*x-6));
+      column.classList.toggle("valid",ys.length>0);
+      root.querySelector("output")!.value=String(x);
+      root.querySelector("[role=status]")!.textContent="y² ≡ "+((x**3+2*x+2)%17)+" · "+(ys.length?"y = "+ys.join(" or "):"No point");
+    };
+    input.addEventListener("input",update);
+    update();
+  });
+</script>
+<style>
+  .curve-grid {text-align:center;font:600 clamp(.78rem,3vw,1rem)/1.5 monospace;color:#dcecff}
+  button {font:inherit;color:#c7e6ff;border:1px solid #456183;background:#102338;border-radius:8px;padding:.55rem .85rem;margin:0 .2rem .8rem;cursor:pointer}
+  button[aria-pressed=true] {border-color:#ffcd72;color:#ffda8b;background:#30281b}
+  button:focus-visible {outline:2px solid #8ccaff;outline-offset:2px}
+  .plot[hidden]{display:none}
+  .plot svg {display:block;width:min(100%,360px);margin:.65rem auto 0}
+  text {text-anchor:middle;font:11px monospace;fill:#bdd0e7}
+  rect {fill:#ff797936;stroke:#ff9292}
+  rect.valid {fill:#ffc45429;stroke:#ffd377}
+  .hit {fill:#ffd377}
+  strong,span {color:#ffda8b}
+  input {display:block;width:min(95%,320px);margin:.65rem auto;accent-color:#ffc86b}
+</style>

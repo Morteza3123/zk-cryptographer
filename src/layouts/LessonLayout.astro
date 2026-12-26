@@ -106,13 +106,13 @@ const hasCustomPoster = posterHtml.length > 0;
       ))}
     </aside>
     <div class="course-main">
-      {hasCustomPoster ? (
+      {youtubeHref && (hasCustomPoster ? (
         <YouTubeEmbed duration={duration} href={youtubeHref}>
           <Fragment slot="poster" set:html={posterHtml} />
         </YouTubeEmbed>
       ) : (
         <YouTubeEmbed duration={duration} href={youtubeHref} />
-      )}
+      ))}
       <div class="lesson-title">{lessonNumber}. {title}</div>
       <div class="lesson-meta">{moduleLabel} · Lesson {Number(lessonNumber) + 1} of {lessonsInTrack} · {duration}</div>
       <div class="lesson-desc">{description}</div>

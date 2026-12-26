@@ -183,6 +183,7 @@ export const lessonManifest: Record<string, LessonModule[]> = {
         { num: "11", title: "Digital Signatures", duration: "9:24", slug: "digital-signatures" },
         { num: "12", title: "Elliptic Curves in Practice", duration: "9:49", slug: "elliptic-curves-in-practice" },
         { num: "13", title: "Pairings in Practice", duration: "9:35", slug: "pairings-in-practice" },
+        { num: "14", title: "Curve Cycles, Embedded Curves & Hash-to-Curve", duration: "9:23", slug: "curve-cycles-embedded-curves-hash-to-curve" },
       ],
     },
   ],
