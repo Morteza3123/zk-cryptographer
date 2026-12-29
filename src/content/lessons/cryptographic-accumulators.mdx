@@ -1,0 +1,162 @@
+---
+track: cryptography
+module: "Commitments & data structures"
+lessonNumber: "17"
+title: "Cryptographic Accumulators & Groups of Unknown Order"
+duration: "9:22"
+description: "Alice’s ticket stays the same, but her membership witness changes when the venue sells another seat. Build an RSA accumulator by hand and see what a zero-knowledge proof keeps private."
+order: 17
+youtubeHref: "https://youtu.be/kyqGn2p0Bxk"
+prevTitle: "Advanced Merkle Structures"
+prevHref: "/learn/cryptography/advanced-merkle-structures"
+nextTitle: "Secret Sharing & Multiparty Computation"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import AccumulatorLab from "../../components/figures/AccumulatorLab.astro";
+
+**Before you start**, review [Math 04 — Modular Arithmetic](/learn/math/modular-arithmetic), [Math 11 — Groups & Cyclic Groups](/learn/math/groups-cyclic-groups) and [Cryptography 10 — RSA](/learn/cryptography/rsa).
+
+## Why did Alice’s phone light up?
+
+Alice is halfway to the concert when the venue sends a notification. Someone just bought a ticket. Please update your membership witness.
+
+Alice checks her seat. Same row, same number. **Why would someone else’s purchase change her proof of membership?**
+
+In [Advanced Merkle Structures](/learn/cryptography/advanced-merkle-structures), Alice used twenty sibling hashes to show that her ticket belonged to a list of a million. Here we’ll give her a witness that fits in **one group element**, even as the list grows.
+
+<Figure caption="Fig. 1 — Change the ticket count. The Merkle path grows with the depth of a padded binary tree. The RSA witness stays one group element at fixed security parameters.">
+  <AccumulatorLab mode="size" />
+</Figure>
+
+Each gold mark represents a different kind of object in the two rows. A group element and a hash can take different numbers of bytes. We’re comparing the number of items Alice needs to keep.
+
+## How can a prime represent a ticket?
+
+Start with just three tickets. Give them distinct prime representatives $3$, $7$ and $13$. Alice has $7$.
+
+$$
+P = 3 \cdot 7 \cdot 13 = 273
+$$
+
+Does Alice’s prime divide the product? Yes, $273 / 7 = 39$. Because all the factors are prime, a prime that divides their product must occur in the list. A composite could fool this test. For instance, $21$ divides $273$ even though nobody received ticket $21$.
+
+In the ticket system, a high-entropy secret $s$ determines a ticket identifier $H_{\text{ticket}}(s)$. A deterministic hash-to-prime procedure maps the identifier to a large prime $p$. The venue checks for duplicates. The tiny primes here are supplied examples.
+
+## One digest for the whole list
+
+Publishing the product would give us a number that grows with every sale. Instead, put the product in the exponent. The venue publishes an authenticated **accumulator value** $A$ for the current ticket list.
+
+<MathBox label="Accumulate three tickets">
+<div slot="formula">
+
+$$
+\begin{aligned}
+A &= g^{P} \bmod N \\
+  &= 4^{273} \bmod 253 \\
+  &= 174
+\end{aligned}
+$$
+
+</div>
+
+The base $g$ and modulus $N$ are public. The exponent grows, but the remainder always fits below $N$. The small numbers illustrate the arithmetic only.
+
+</MathBox>
+
+## Leave Alice out
+
+To build Alice’s witness, leave her prime out of the exponent. The other tickets give us $3 \cdot 13 = 39$. The resulting group element $W$ represents the rest of the list.
+
+$$
+\begin{aligned}
+W &= 4^{39} \bmod 253 = 25 \\
+W^7 \bmod 253 &= 25^7 \bmod 253 = 174
+\end{aligned}
+$$
+
+<Figure caption="Fig. 2 — Choose a ticket to leave out. Follow the remaining factors into the witness, then put the missing prime back at verification.">
+  <AccumulatorLab mode="witness" />
+</Figure>
+
+Why do all three checks end at the same value? Raising a power to another power multiplies the exponents. For Alice, $(g^{39})^7 = g^{273}$. The verifier needs the witness, the ticket prime and the public parameters to check against the published digest.
+
+## The fourth ticket
+
+The venue sells another seat with prime $q=17$. The new exponent contains one more factor. Alice’s witness also represents one more ticket, because the new seat belongs to someone else.
+
+<MathBox label="One addition, two updates">
+<div slot="formula">
+
+$$
+\begin{aligned}
+A' &= A^q \bmod N \\
+   &= 174^{17} \bmod 253 = 213 \\
+W' &= W^q \bmod N \\
+   &= 25^{17} \bmod 253 = 64
+\end{aligned}
+$$
+
+</div>
+
+Both updates use the same new prime. Alice’s own prime stays $7$.
+
+</MathBox>
+
+<Figure caption="Fig. 3 — Sell the new ticket, try the old witness, then update Alice’s phone. Watch which numbers change and which stay fixed.">
+  <AccumulatorLab mode="update" />
+</Figure>
+
+The updated check gives $64^7 \bmod 253 = 213$. That’s the notification explained. For this addition, Alice can update from her old witness and the authenticated new prime, with the same public parameters. She checks the result against the venue’s current digest. Deletions require separate handling.
+
+## Who knows the order?
+
+The **order** of a finite group $G$ is its number of elements, $|G|$. In the RSA setup we’re discussing, participants know $N$ and can multiply group elements and raise them to powers. The setup aims to keep the group order unknown to participants.
+
+The membership equation $W^p \equiv A \pmod N$ says that $W$ is a $p$-th root of $A$ in the group. We built a valid witness directly from the other tickets. Explaining why an honest check succeeds is one part of the argument. The security of this construction also relies on the **Strong RSA assumption** about root finding in appropriately generated groups.
+
+<Figure caption="Fig. 4 — Compare two ways to obtain a group of unknown order, then see where the same idea appears in DARK.">
+  <AccumulatorLab mode="setup" />
+</Figure>
+
+An RSA modulus generated by one person usually leaves that person knowing the two primes. An appropriate distributed setup can generate the modulus jointly while keeping the factors from any single participant, under the protocol’s trust assumptions. Suitable class groups offer another route without that RSA modulus ceremony.
+
+The [DARK construction](https://eprint.iacr.org/2019/1229) uses groups of unknown order for polynomial commitments. The underlying group idea carries over. The object being committed to is now a polynomial.
+
+## What did the verifier see?
+
+Look again at the exponent in $64^7$. If the venue knows which ticket maps to $7$, a public membership check lets it recognize Alice’s ticket.
+
+<Figure caption="Fig. 5 — Switch to a zero-knowledge proof. Compare Alice’s private inputs with the values the verifier receives.">
+  <AccumulatorLab mode="privacy" />
+</Figure>
+
+Alice can keep $s$, $p$ and $W$ private and prove **both checks together**. She uses the same $p$ in each row.
+
+$$
+\begin{aligned}
+p &= \operatorname{HashToPrime}(H_{\text{ticket}}(s)) \\
+W^p &\equiv A_{\text{current}} \pmod N
+\end{aligned}
+$$
+
+The verifier binds the proof to the venue’s authenticated current digest and the agreed parameters. For the concert vote, the circuit would also bind the same ticket secret to the poll’s nullifier, as in the previous lesson. A valid ticket alone doesn’t enforce one vote per person.
+
+<KeyTakeaways>
+
+- One group element can witness membership in this RSA accumulator. The size of the zero-knowledge proof depends on the proof system.
+- Leaving a ticket out builds its witness. Raising that witness to the ticket prime restores the digest.
+- An addition can change every existing witness while preserving its size.
+- Keep the ticket prime private when revealing it would identify the ticket.
+
+</KeyTakeaways>
+
+## Who signs the result?
+
+The band is waiting for the winning song. The venue wants any two of three organizers to sign together, while nobody holds the whole signing key. What could each organizer keep?
+
+Next, **Secret Sharing & Multiparty Computation**.
+
+**Further reading** — [Alin Tomescu on RSA accumulators](https://alinush.github.io/rsa-accumulators) and [Boneh, Bünz and Fisch on batching techniques for accumulators](https://eprint.iacr.org/2018/1188).

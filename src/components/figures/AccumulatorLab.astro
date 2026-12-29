@@ -1,0 +1,150 @@
+---
+import MerkleSteps from "./MerkleSteps.astro";
+
+const modes = {
+  size: { label: "Ticket count", choices: ["8 tickets", "1 million", "2 million"], initial: 1 },
+  witness: { label: "Select a ticket", choices: ["Ticket 3", "Alice · 7", "Ticket 13"], initial: 1 },
+  update: { label: "Check Alice’s witness", choices: ["Before sale", "Sell ticket 17", "Update phone"], initial: 0 },
+  setup: { label: "Explore unknown-order groups", choices: ["Joint RSA setup", "Class group", "DARK"], initial: 0 },
+  privacy: { label: "Choose a verification method", choices: ["Public check", "Zero-knowledge proof"], initial: 0 },
+};
+interface Props { mode: keyof typeof modes }
+const { mode } = Astro.props;
+const settings = modes[mode];
+
+// Fixed classroom examples, evaluated at build time.
+const primes = [3, 7, 13];
+const counts = [8, 1_000_000, 2_000_000];
+const power = (base: number, exponent: number) => Number(BigInt(base) ** BigInt(exponent) % 253n);
+const product = primes.reduce((a, b) => a * b, 1);
+const digest = power(4, product);
+const original = power(4, product / 7);
+const setups = [
+  ["Several parties", "Joint protocol", "Public modulus N", "Under the setup assumptions, no single party learns the factors."],
+  ["Public parameters", "Class group", "Unknown order", "A suitable class group avoids the joint RSA modulus ceremony."],
+  ["Unknown-order group", "DARK", "Polynomial commitment", "The group now supports commitments to polynomials."],
+];
+---
+<MerkleSteps {...settings}>
+  {settings.choices.map((_, i) => {
+    const p = primes[i];
+    const factors = primes.filter(x => x !== p);
+    const witness = power(4, product / p);
+    const depth = Math.ceil(Math.log2(counts[i]));
+    const current = i === 0 ? digest : power(digest, 17);
+    const phone = i === 2 ? power(original, 17) : original;
+    const result = power(phone, 7);
+    return (
+      <div data-step hidden={i !== settings.initial}>
+        {mode === "size" && (
+          <>
+            <div class="measure">
+              <small>Merkle path</small>
+              <div class="marks" aria-hidden="true">{Array.from({ length: depth }, () => <i />)}</div>
+              <strong>{depth} sibling hashes</strong>
+            </div>
+            <div class="measure">
+              <small>RSA witness</small>
+              <div class="marks" aria-hidden="true"><i class="gem" /></div>
+              <strong>1 group element</strong>
+            </div>
+          </>
+        )}
+        {mode === "witness" && (
+          <>
+            <div class="tickets">
+              {primes.map(x => (
+                <div class:list={["stub", {chosen:x === p}]}>
+                  <small>{x === p ? "Leave out" : "Keep"}</small>{x}
+                </div>
+              ))}
+            </div>
+            <div class="math">{factors.join(" × ")} = {product / p}</div>
+            <div class="panel"><small>Membership witness</small>
+              <div class="math">W = 4<sup>{product / p}</sup> mod 253 = <b>{witness}</b></div>
+            </div>
+            <div class="math"><b>{witness}</b><sup>{p}</sup> mod 253 = {power(witness, p)}</div>
+            <span class="pass">✓ Matches the digest</span>
+          </>
+        )}
+        {mode === "update" && (
+          <>
+            <div class="tickets">
+              {[3, 7, 13, ...(i ? [17] : [])].map(x => <div class:list={["stub", {chosen:x === 7,added:x === 17}]}>{x}</div>)}
+            </div>
+            <div class="pair">
+              <div class="panel"><small>Venue digest</small>
+                {i > 0 && <span class="math">174<sup>17</sup> mod 253</span>}
+                <strong>{current}</strong>
+              </div>
+              <div class="panel"><small>Alice’s witness</small>
+                {i === 2 && <span class="math">25<sup>17</sup> mod 253</span>}
+                <strong>{phone}</strong>
+              </div>
+            </div>
+            <div class="math">{phone}<sup>7</sup> mod 253 = {result}</div>
+            <span class={result === current ? "pass" : "warn"}>
+              {result === current ? "✓ Matches the current digest" : "Out of date · the venue now expects 213"}
+            </span>
+          </>
+        )}
+        {mode === "setup" && (
+          <>
+            <div class="flow">
+              <span>{setups[i][0]}</span><span class="via">{setups[i][1]}</span><span>{setups[i][2]}</span>
+            </div>
+            <small>{setups[i][3]}</small>
+          </>
+        )}
+        {mode === "privacy" && (
+          <>
+            <div class="pair">
+              <div class="panel">
+                <small>Alice keeps private</small>
+                <span>Ticket secret</span>
+                {i === 1 && <><span>Prime 7</span><span>Witness 64</span></>}
+              </div>
+              <div class="panel">
+                <small>Verifier sees</small>
+                {i === 0 ? <><span class="warn">Prime 7</span><span>Witness 64</span></> : <span class="pass">ZK proof</span>}
+                <span>Digest 213</span><span>Parameters</span>
+              </div>
+            </div>
+            {i === 0 ? <div class="math">64<sup>7</sup> mod 253 = 213</div> : <div class="pass">✓ Ticket mapping and membership checked together</div>}
+            <small>{i === 0 ? "Someone with the ticket list can look up 7." : "The proof keeps the ticket prime and witness hidden from the verifier."}</small>
+          </>
+        )}
+      </div>
+    );
+  })}
+</MerkleSteps>
+
+<style>
+  .pair,.tickets {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:.55rem}
+  .panel,.measure,.stub,.flow>span {background:#0d2338;border:1px solid #3c628a;border-radius:10px;color:var(--sky);padding:.75rem .4rem;min-width:0}
+  .panel,.measure {display:grid;align-content:center;gap:.26rem;overflow-wrap:anywhere}
+  small {display:block;color:#c0ccdf;font:500 .84rem/1.5 system-ui}
+  .stub {font-size:1.27em;position:relative;padding:.6rem .1rem}
+  .stub:before {content:"";display:block;width:74%;margin:0 auto .42rem;border-top:2px dashed currentColor;opacity:.54}
+  .chosen,.flow .via {color:var(--gold);background:#30281b;border-color:#dfa944}
+  .added {color:var(--mint);border-color:currentColor}
+  .math {font:600 1.12em/1.5 "Cambria Math",Georgia,serif}
+  .math sup {font-size:.76em;color:var(--gold)}
+  .pass,.math b {color:var(--mint)}
+  .warn {color:var(--pink)}
+  .panel strong {font-size:1.4em}
+  .marks {display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:.45rem auto}
+  .marks i {display:block;width:10px;height:21px;border-radius:3px;background:var(--gold)}
+  .marks .gem {width:17px;height:17px;transform:rotate(45deg);margin:2px}
+  .flow {display:flex;align-items:center;justify-content:center;gap:.5rem}
+  .flow>span {flex:1}
+  .flow>span:first-child {order:-1}
+  .flow>span:last-child {order:1}
+  .flow:before,.flow:after {content:"→";color:var(--gold)}
+  @media(max-width:620px) {
+    .flow {flex-direction:column;gap:.25rem}
+    .flow>span {width:100%;padding:.45rem}
+    .flow:before,.flow:after {content:"↓"}
+    .pair .math {font-size:1em}
+  }
+</style>

@@ -191,6 +191,7 @@ export const lessonManifest: Record<string, LessonModule[]> = {
       items: [
         { num: "15", title: "Commitments Revisited", duration: "8:14", slug: "commitments-revisited" },
         { num: "16", title: "Advanced Merkle Structures", duration: "9:17", slug: "advanced-merkle-structures" },
+        { num: "17", title: "Cryptographic Accumulators & Groups of Unknown Order", duration: "9:22", slug: "cryptographic-accumulators" },
       ],
     },
   ],
