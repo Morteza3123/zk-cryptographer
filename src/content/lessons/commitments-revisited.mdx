@@ -1,0 +1,191 @@
+---
+track: cryptography
+module: "Commitments & data structures"
+lessonNumber: "15"
+title: "Commitments Revisited"
+duration: "8:14"
+description: "Either song could have produced the point Alice sent. What stops her from changing her vote? Count seven points, compare Pedersen and ElGamal commitments, then test a ballot in a ZK circuit."
+order: 15
+youtubeHref: "https://youtu.be/vg2r9KXKCzs"
+prevTitle: "Curve Cycles, Embedded Curves & Hash-to-Curve"
+prevHref: "/learn/cryptography/curve-cycles-embedded-curves-hash-to-curve"
+nextTitle: "Advanced Merkle Structures"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import CommitmentStages from "../../components/figures/CommitmentStages.astro";
+import HidingRing from "../../components/figures/HidingRing.astro";
+import BallotChecks from "../../components/figures/BallotChecks.astro";
+
+**Before you start**, review [Math 15 — Commitment Schemes](/learn/math/commitment-schemes), [Cryptography 04 — Hardness Assumptions](/learn/cryptography/hardness-assumptions), [09 — Key Exchange & ElGamal](/learn/cryptography/key-exchange-and-elgamal) and [12 — Elliptic Curves in Practice](/learn/cryptography/elliptic-curves-in-practice).
+
+## Can both votes lead to the same point?
+
+The band has time for one more song. Everyone commits to a choice **tonight**. The organizer closes voting before anyone reveals a vote **tomorrow**.
+
+Alice sends a single point $C$ on an elliptic curve. If she chose the first song, she could have sent this point. If she chose the second song, she could have sent **exactly the same point**.
+
+Imagine the first few results come in and Alice wants to switch songs. What would she have to produce to convince the organizer?
+
+## What is inside the envelope?
+
+Call the first song $m=0$ and the second $m=1$. The public points $G$ and $H$ generate the same group of prime order $q$. We use additive notation, so $4H$ means adding four copies of $H$.
+
+<MathBox label="Pedersen commitment">
+<div slot="formula">
+
+$$
+C = mG + rH
+$$
+
+</div>
+
+For every commitment, Alice draws a fresh, independent blinding scalar $r$ uniformly from $\mathbb F_q$. She sends $C$ and keeps the opening $(m,r)$.
+
+</MathBox>
+
+Alice chooses the second song. Suppose her random draw happens to be $4$. She sends $G+4H$.
+
+<Figure caption="Fig. 1 — Switch to tomorrow. Which two values does the organizer need to reproduce the original point?">
+  <CommitmentStages mode="opening" />
+</Figure>
+
+Tomorrow, the organizer checks that the revealed vote is allowed and recomputes the point using the opening. It must equal the $C$ recorded before the deadline.
+
+## Why is every point equally likely?
+
+Shrink the group to seven points. For this counting exercise only, set $G=2H$. With vote zero, the commitment is $rH$. As $r$ runs from zero to six, we visit every point once.
+
+Now change the vote to one. Adding $G$ moves every result two places around the circle. Watch the labels on the **gold point**.
+
+<Figure caption="Fig. 2 — Toggle the vote. The blinding value that reaches 6H changes, but the chance of landing there stays at one in seven.">
+  <HidingRing />
+</Figure>
+
+For vote zero, $r=6$ lands on $6H$. For vote one, $r=4$ lands there too. Each vote has exactly one such draw. The same argument works for any point $P$ in the full group.
+
+$$
+\begin{aligned}
+\Pr[C=P\mid m=0] &= \frac{1}{q}\\
+\Pr[C=P\mid m=1] &= \frac{1}{q}
+\end{aligned}
+$$
+
+This is **perfect hiding**. Even an observer with unlimited computing power learns nothing about the choice from the commitment alone.
+
+## What stops Alice from switching?
+
+The circle made the relation between the two generators public. That helped us count, but it would make a terrible setup for binding. In a real Pedersen setup the generators are chosen so that nobody knows the discrete logarithm of one with respect to the other.
+
+Alice knows the opening she used. Suppose she could also produce another opening with a different message.
+
+$$
+\begin{aligned}
+mG+rH &= m'G+r'H \\
+(m-m')G &= (r'-r)H
+\end{aligned}
+$$
+
+Because $m$ and $m'$ differ in the scalar field, the second line determines the relation between the generators. Producing two such openings would contradict the discrete logarithm assumption for the setup. This is **computational binding**.
+
+The distinction that resolves the puzzle is simple. Hiding concerns what the organizer can learn. Binding concerns what Alice can successfully open.
+
+## What changes with one extra point?
+
+Keep Alice’s original point on the right. On the left, put the same randomness times $G$. This is the shape of exponential ElGamal.
+
+$$
+(A,B)=(rG,\;mG+rH)
+$$
+
+For our example the pair is $(4G,G+4H)$. The first point fixes $r$ modulo $q$. Once $r$ is fixed, the second point fixes $m$ modulo $q$. Each valid pair has only one opening in the scalar field, even with unlimited computation.
+
+<Figure caption="Fig. 3 — Switch schemes. Which guarantee becomes perfect when Alice includes the extra point?">
+  <CommitmentStages mode="pair" />
+</Figure>
+
+Why does hiding now depend on an assumption? Recall who could read the ballots in [the ElGamal lesson](/learn/cryptography/key-exchange-and-elgamal). A holder of the secret key $x$ for $H=xG$ can compute $B-xA=mG$ and recognize either song.
+
+For the commitment, the organizer must lack that key. With fresh uniform randomness and suitable group parameters, **computational hiding** follows from the decisional Diffie–Hellman assumption. The pair gives us **perfect binding**.
+
+## Can one point hold three choices?
+
+The band adds a third song. Alice picks the middle one. Write her ballot as $(0,1,0)$. Give each position its own public generator, with no known nontrivial relation among the generators and $H$.
+
+<MathBox label="Vector Pedersen commitment">
+<div slot="formula">
+
+$$
+\begin{aligned}
+S &= \sum_{i=1}^{3} m_iG_i \\
+C &= S+rH
+\end{aligned}
+$$
+
+</div>
+
+For Alice, $S=0G_1+1G_2+0G_3=G_2$. Only the middle song contributes to the sum. One point, $C=G_2+rH$, now commits Alice to the entire vector.
+
+</MathBox>
+
+Try $(1,1,1)$. The same calculation produces a perfectly well-defined commitment. Have we enforced the rule that Alice picks exactly one song?
+
+## Can a hash keep the choice private?
+
+Leave out $rH$ for a moment. Combining public points with a fixed encoding of the input illustrates the idea of a **Pedersen hash**. Our three-bit example has only three valid ballots. The organizer can compute the result for each one.
+
+<Figure caption="Fig. 4 — Choose any song. Compare its unblinded point with the three possible results.">
+  <CommitmentStages mode="hash" />
+</Figure>
+
+The organizer can recognize $G_2$ immediately. This example needs no collision. **Collision resistance** asks whether it is feasible to find distinct inputs with equal outputs. **Hiding** asks whether the public result reveals the choice. Adding fresh uniform $rH$ restores hiding.
+
+## Would you count this ballot?
+
+Try $(2,0,-1)$. The entries add up to one. Would you accept it?
+
+The organizer knows the public commitment $C$. Alice’s private witness consists of the three entries and $r$. A zero-knowledge proof must establish all three conditions for **the same witness**.
+
+<MathBox label="Three checks for a valid ballot">
+<div slot="formula">
+
+$$
+\begin{aligned}
+C &= S+rH \\
+1 &= m_1+m_2+m_3 \\
+0 &= m_i(m_i-1)
+\end{aligned}
+$$
+
+</div>
+
+The circuit computes $S$ from those same three entries and checks the last line for each $i$ from one to three. In a field, a product is zero only if a factor is zero. Each entry must therefore be zero or one. With $q>3$, the sum of three bits cannot wrap around, so exactly one entry is one.
+
+</MathBox>
+
+<Figure caption="Fig. 5 — Each ballot selection makes a fresh commitment. Try the sum trap, then Alice’s vote. Change only the opening to see why the first check matters.">
+  <BallotChecks />
+</Figure>
+
+This simulator shows the circuit’s logic. The checkbox holds the selected ballot and its commitment fixed. Replacing $r$ with $r+1$ shifts the recomputed point by $H$, so the opening fails even when every vote entry is valid.
+
+In the private version of the vote, Alice sends a proof instead of revealing her opening. The organizer can verify the rule without learning which song she chose.
+
+<KeyTakeaways>
+
+- Pedersen commitments give perfect hiding and computational binding under the discrete logarithm assumption.
+- An ElGamal commitment fixes its opening uniquely. Hiding relies on DDH and a setup that keeps the key from the observer.
+- A vector commitment binds the entries together. The proof enforces the voting rules.
+- A deterministic hash can reveal a choice from a small set even when collisions are hard to find.
+
+</KeyTakeaways>
+
+## Does Alice have a ticket?
+
+A valid ballot answers one question. The venue still needs to know whether Alice holds one of a million valid tickets. Can she prove her ticket is on the list while keeping its position private? How would the organizer recognize a second vote from that same ticket?
+
+Next, **Advanced Merkle Structures**.
+
+**Further reading** — [Pedersen and vector commitments in the Zcash Crypto Guide](https://arboretum.z.cash/crypto-guide/S4.html) and [ETH Zürich’s ElGamal commitment exercise](https://crypto-test.ethz.ch/teaching/CP21/ueb/u10.pdf).

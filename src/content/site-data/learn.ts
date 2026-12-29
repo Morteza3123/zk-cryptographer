@@ -186,6 +186,12 @@ export const lessonManifest: Record<string, LessonModule[]> = {
         { num: "14", title: "Curve Cycles, Embedded Curves & Hash-to-Curve", duration: "9:23", slug: "curve-cycles-embedded-curves-hash-to-curve" },
       ],
     },
+    {
+      module: "Commitments & data structures",
+      items: [
+        { num: "15", title: "Commitments Revisited", duration: "8:14", slug: "commitments-revisited" },
+      ],
+    },
   ],
   fundamentals: [],
   "zk-development": [],

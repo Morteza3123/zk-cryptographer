@@ -1,0 +1,78 @@
+---
+const songs = [1,2,3];
+---
+<div class="ballot-checks">
+  <div class="examples" role="group" aria-label="Example ballots">
+    <button type="button" data-values="0,1,0">Alice’s vote</button>
+    <button type="button" data-values="1,1,1">All three</button>
+    <button type="button" data-values="2,0,-1">Sum trap</button>
+  </div>
+  <div class="entries">
+    {songs.map((song,i)=><label>Song {song}
+      <select>
+        {[-1,0,1,2].map(n=><option value={n} selected={n===[2,0,-1][i]}>{n}</option>)}
+      </select>
+    </label>)}
+  </div>
+  <label class="opening"><input type="checkbox"/> Open with r + 1 instead of r</label>
+  <div class="results" aria-live="polite">
+    <div><span>Matches C</span><b>✓ Same opening</b></div>
+    <div><span>Sum is one</span><b>✓ Sum = 1</b></div>
+    <div><span>Each entry is a bit</span><b data-fail>✕ Invalid entries</b></div>
+    <strong data-fail>Reject ballot</strong>
+  </div>
+</div>
+<script>
+  document.querySelectorAll(".ballot-checks").forEach(root=>{
+    const selects=Array.from(root.querySelectorAll("select"));
+    const changed=root.querySelector("input")!;
+    const results=root.querySelectorAll("b");
+    const verdict=root.querySelector("strong")!;
+    function evaluate(){
+      const values=selects.map(s=>Number(s.value));
+      const sum=values.reduce((a,b)=>a+b,0);
+      const invalid=values.flatMap((v,i)=>v===0||v===1?[]:[i+1]);
+      // Each selection commits to a new vector. Changing only r adds H to C.
+      const checks=[
+        {pass:!changed.checked,detail:changed.checked?"Opens to C + H":"Same opening"},
+        {pass:sum===1,detail:"Sum = "+sum},
+        {pass:!invalid.length,detail:invalid.length?"Check "+(invalid.length>1?"songs ":"song ")+invalid.join(", "):"All bits"}
+      ];
+      checks.forEach(({pass,detail},i)=>{
+        results[i].toggleAttribute("data-fail",!pass);
+        results[i].textContent=(pass?"✓ ":"✕ ")+detail;
+      });
+      const valid=checks.every(c=>c.pass);
+      verdict.toggleAttribute("data-fail",!valid);
+      verdict.textContent=valid?"Accept ballot":"Reject ballot";
+    }
+    root.querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{
+      const values=button.dataset.values!.split(",");
+      selects.forEach((s,i)=>s.value=values[i]);
+      changed.checked=false;
+      evaluate();
+    }));
+    root.addEventListener("change",evaluate);
+    evaluate();
+  });
+</script>
+<style>
+  .ballot-checks {max-width:510px;margin:auto;color:#dcecff;font:500 .92rem/1.5 system-ui}
+  .examples,.opening {display:flex;justify-content:center;align-items:center;gap:.45rem}
+  .examples {flex-wrap:wrap}
+  button,select {font:600 .9rem monospace;color:#bbdeff;background:#102338;border:1px solid #456183;border-radius:8px;cursor:pointer;min-height:42px;padding:.4rem .65rem}
+  button:hover,select:hover {color:#ffd27f;border-color:#ffd27f}
+  :is(button,input,select):focus-visible {outline:2px solid #8ccaff;outline-offset:2px}
+  .entries {display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:1.15rem auto;text-align:center}
+  .entries label {display:grid;gap:.38rem;color:#d9bdff}
+  .entries label:nth-child(2){color:#9bedc2}
+  .entries label:nth-child(3){color:#9fdcff}
+  select {width:100%;text-align:center;font-size:1.14rem;color:inherit}
+  .opening {cursor:pointer;color:#ffd27f;margin-bottom:.9rem}
+  input {accent-color:#ffc151;width:18px;height:18px;flex-shrink:0}
+  .results div {display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.53rem 0;border-top:1px solid #2c435a}
+  b,strong {text-align:right;color:#91efbe}
+  strong {display:block;text-align:center;font:700 1.1rem/1.5 monospace;padding-top:.7rem}
+  [data-fail] {color:#ffa5a1}
+  @media(max-width:500px){.ballot-checks,button{font-size:.82rem}button{padding:.35rem .5rem}}
+</style>

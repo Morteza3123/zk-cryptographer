@@ -1,0 +1,54 @@
+---
+const points = ["O", "H", "2H", "3H", "4H", "5H", "6H"];
+---
+<div class="hiding-ring">
+  <svg viewBox="0 0 310 310" role="img" aria-label="Seven group points, each reached by exactly one blinding value r. The highlighted point is 6H.">
+    <circle cx="155" cy="155" r="115" stroke="#455b7c" stroke-width="2" fill="none"/>
+    {points.map((label,i)=>{
+      const a = i * Math.PI * 2 / 7;
+      return <g transform={`translate(${155+115*Math.sin(a)},${155-115*Math.cos(a)})`}>
+        <circle r="33" stroke={i===6?"#ffd27f":"#609ece"} fill={i===6?"#332612":"#0b2138"} stroke-width="2"/>
+        <text y="-3" fill={i===6?"#ffd27f":"#b3e2ff"}>{label}</text>
+        <text y="17" class="blind" fill="#ead7ff">r={i}</text>
+      </g>
+    })}
+    <text x="155" y="146" fill="#ffd27f">1 in 7</text>
+    <text x="155" y="169" fill="#c6d6ef" font-size="14">per point</text>
+  </svg>
+  <div class="controls">
+    <div>Choose the vote</div>
+    <div role="group" aria-label="Vote in the seven-point example">
+      <button type="button" aria-pressed="true">m = 0</button>
+      <button type="button" aria-pressed="false">m = 1</button>
+    </div>
+    <div class="target" aria-live="polite">
+      <small>To reach the gold point</small>
+      <strong>0G + 6H = 6H</strong>
+    </div>
+    <small>Here G = 2H and O is the identity.</small>
+  </div>
+</div>
+<script>
+  document.querySelectorAll(".hiding-ring").forEach(root=>{
+    const buttons=root.querySelectorAll("button");
+    buttons.forEach((button,m)=>button.addEventListener("click",()=>{
+      buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===m)));
+      // In this counting example, point iH receives the label r = i − 2m (mod 7).
+      const label=(i:number)=>(i+7-2*m)%7;
+      root.querySelectorAll(".blind").forEach((el,i)=>el.textContent="r="+label(i));
+      root.querySelector("strong")!.textContent=m+"G + "+label(6)+"H = 6H";
+    }));
+  });
+</script>
+<style>
+  .hiding-ring {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1.1rem;text-align:center;color:#e3ecff;font:600 1rem/1.5 monospace}
+  svg {display:block;width:min(100%,310px);height:auto;font:600 17px monospace;text-anchor:middle}
+  .blind {font-size:15px}
+  .controls {display:grid;gap:.7rem;max-width:230px}
+  button {min-height:44px;background:#102338;border:1px solid #456183;color:#b8e4ff;padding:.5rem .76rem;cursor:pointer;font:inherit;border-radius:8px;margin:0 .2rem}
+  button[aria-pressed=true] {border-color:#ffcd72;color:#ffda8b;background:#30281b}
+  button:focus-visible {outline:2px solid #8ccaff;outline-offset:2px}
+  small {display:block;color:#c4d2e8;font:500 .85rem/1.5 system-ui}
+  .target {padding:.7rem;border-top:1px solid #354c61}
+  strong {display:block;color:#ffd27f;font-size:1.08rem;margin-top:.25rem}
+</style>

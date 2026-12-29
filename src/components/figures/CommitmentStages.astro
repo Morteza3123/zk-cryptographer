@@ -1,0 +1,90 @@
+---
+interface Props { mode: "opening" | "pair" | "hash" }
+const { mode } = Astro.props;
+const labels = {
+  opening: ["Tonight", "Tomorrow"],
+  pair: ["Pedersen", "ElGamal"],
+  hash: ["Song 1", "Song 2", "Song 3"],
+}[mode];
+const points = ["G₁", "G₂", "G₃"];
+const votes = ["1 0 0", "0 1 0", "0 0 1"];
+---
+<div class="commit-stage">
+  <div role="group" aria-label={{opening:"When to inspect the ballot",pair:"Commitment scheme",hash:"Choose a song"}[mode]}>
+    {labels.map((label,i) => <button type="button" aria-pressed={i===0?"true":"false"}>{label}</button>)}
+  </div>
+  <div aria-live="polite">
+    {labels.map((_,i) => (
+      <div class="state" hidden={i!==0}>
+        {mode==="opening" ? (
+          <div class="route">
+            <div class="node violet"><small>{i ? "Alice reveals" : "Alice keeps"}</small>m = 1<br/>r = 4</div>
+            <div class="mail">
+              <svg viewBox="0 0 128 92" aria-hidden="true">
+                {i===1 && <path d="M22 39 64 6 106 39" fill="#631e31" stroke="#ff8390" stroke-width="2.5"/>}
+                <rect x="22" y="39" width="84" height="48" rx="5" stroke="#ff8390" stroke-width="2.5" fill="#451625"/>
+                {i===1 && <rect x="32" y="23" width="64" height="43" rx="3" fill="#ffe7b0"/>}
+                {i===1 && <text x="64" y="51" fill="#291b26" font-size="17" text-anchor="middle">(1, 4)</text>}
+                <path d="M23 41 64 68 105 41 V84 H23 Z" fill="#691c32"/>
+                <path d="M23 41 64 68 105 41 M24 85 51 60 M104 85 77 60" fill="none" stroke="#ff8390" stroke-width="2"/>
+                {i===0 && <circle cx="64" cy="67" r="8" fill="#ffcf77"/>}
+              </svg>
+              <span>{i ? "Send (1, 4)" : "Send C"}</span>
+            </div>
+            <div class="node"><small>Organizer</small>{i ? "G + 4H = C ✓" : "Stores C"}</div>
+          </div>
+        ) : mode==="pair" ? (
+          <>
+            <div class="points">
+              {i===1 && <div class="node violet"><small>First point</small>rG</div>}
+              <div class="node"><small>{i ? "Second point" : "Only point"}</small>mG + rH</div>
+            </div>
+            <div class="qualities">
+              <span><small>Hiding</small>{i ? "Computational" : "Perfect"}</span>
+              <span><small>Binding</small>{i ? "Perfect" : "Computational"}</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div class="observed">Observed point <b>{points[i]}</b></div>
+            <div class="lookup">
+              {votes.map((vote,j)=><div class:list={{match:i===j}}>
+                <span>{vote}</span><span>→</span><span>{points[j]}</span>
+                <span>{i===j ? "✓ Song "+(j+1) : ""}</span>
+              </div>)}
+            </div>
+          </>
+        )}
+      </div>
+    ))}
+  </div>
+</div>
+<script>
+  document.querySelectorAll(".commit-stage").forEach(root => {
+    const buttons = root.querySelectorAll("button");
+    const states = root.querySelectorAll<HTMLElement>(".state");
+    buttons.forEach((button,i) => button.addEventListener("click", () => {
+      buttons.forEach((b,j) => b.setAttribute("aria-pressed", String(j===i)));
+      states.forEach((panel,j) => panel.hidden = j!==i);
+    }));
+  });
+</script>
+<style>
+  .commit-stage {text-align:center;color:#e3ecff;font:600 clamp(.82rem,2.4vw,1rem)/1.5 monospace}
+  [role=group],.points,.qualities,.route {display:flex;align-items:center;justify-content:center;gap:.65rem;flex-wrap:wrap}
+  [role=group] {gap:.4rem;margin-bottom:1.2rem}
+  button {font:inherit;min-height:42px;padding:.45rem .72rem;cursor:pointer;background:#102338;border:1px solid #456183;color:#b8e4ff;border-radius:8px}
+  button[aria-pressed=true] {border-color:#ffcd72;color:#ffda8b;background:#30281b}
+  button:focus-visible {outline:2px solid #8ccaff;outline-offset:2px}
+  .node {background:#0d2338;border:1px solid #3c628a;border-radius:10px;padding:.75rem;color:#91d6ff;min-width:9rem}
+  .violet {color:#dfbaff;background:#251937;border-color:#694487}
+  .mail {display:grid;justify-items:center;color:#ffd483}
+  .mail svg {width:106px;display:block;margin-top:-1rem}
+  small {display:block;font:500 .84rem/1.6 system-ui;color:#c0ccdf;margin-bottom:.3rem}
+  .qualities {margin:1rem auto 0;color:#9beac4;gap:1.5rem}
+  .observed b {color:#ffda8b;font-size:1.35em}
+  .lookup {max-width:380px;margin:.65rem auto 0}
+  .lookup div {display:grid;grid-template-columns:1.4fr .6fr 1fr 1.65fr;align-items:center;border:1px solid transparent;padding:.5rem 0;color:#adbfd9}
+  .lookup .match {border-color:#44866f;background:#102d29;color:#a6f2c2;border-radius:8px}
+  @media(max-width:600px){.route{flex-direction:column}.node{min-width:8rem}.route .node{min-width:12rem}.mail svg{width:85px}.qualities{gap:.7rem}}
+</style>
