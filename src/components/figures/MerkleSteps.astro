@@ -1,0 +1,40 @@
+---
+interface Props { label: string; choices: string[]; initial?: number }
+const { label, choices, initial = 0 } = Astro.props;
+---
+<div class="merkle-steps">
+  <div class="switches" role="group" aria-label={label}>
+    {choices.map((choice, i) => <button type="button" aria-pressed={i === initial ? "true" : "false"}>{choice}</button>)}
+  </div>
+  <div class="views" aria-live="polite" aria-atomic="true"><slot /></div>
+</div>
+
+<script>
+  document.querySelectorAll(".merkle-steps").forEach(root => {
+    const buttons = root.querySelectorAll("button");
+    const views = root.querySelectorAll<HTMLElement>(".views > [data-step]");
+    buttons.forEach((button, i) => button.addEventListener("click", () => {
+      buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+      views.forEach((panel, j) => panel.hidden = j !== i);
+    }));
+  });
+</script>
+
+<style>
+  .merkle-steps {
+    text-align:center; font:600 clamp(.86rem,2.4vw,1rem)/1.5 system-ui;
+    color:#e4edff; --sky:#8bd5ff; --gold:#ffda8b; --mint:#98f0c1; --pink:#ff9fa9;
+  }
+  .switches {display:flex; flex-wrap:wrap; justify-content:center; gap:.42rem; margin-bottom:1.15rem}
+  button {
+    background:#102338; border:1px solid #456183; border-radius:8px; color:var(--sky);
+    cursor:pointer; padding:.45rem .7rem; font:inherit; min-width:42px; min-height:42px;
+  }
+  button[aria-pressed=true] {border-color:#ffcd72; color:var(--gold); background:#30281b}
+  button:focus-visible {outline:2px solid #8ccaff; outline-offset:2px}
+  .views :global([data-step][hidden]) {display:none}
+  .views :global([data-step]) {display:grid; gap:.85rem}
+  @media(max-width:600px) {
+    .switches:has(> :nth-child(8)) {display:grid; grid-template-columns:repeat(4, minmax(0,1fr))}
+  }
+</style>

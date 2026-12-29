@@ -1,0 +1,177 @@
+---
+track: cryptography
+module: "Commitments & data structures"
+lessonNumber: "16"
+title: "Advanced Merkle Structures"
+duration: "9:17"
+description: "Alice submits two valid proofs with one concert ticket. Follow her vote through a private membership check, a nullifier set and a Merkle Mountain Range."
+order: 16
+youtubeHref: "https://youtu.be/EWJ2GI9KAZo"
+prevTitle: "Commitments Revisited"
+prevHref: "/learn/cryptography/commitments-revisited"
+nextTitle: "Cryptographic Accumulators & Groups of Unknown Order"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import MerkleLab from "../../components/figures/MerkleLab.astro";
+import MerkleDiagram from "../../components/figures/MerkleDiagram.astro";
+
+**Before you start**, review [Math 16 — Merkle Trees & Vector Commitments](/learn/math/merkle-trees-vector-commitments) and [Cryptography 06 — Hash Functions in Depth](/learn/cryptography/hash-functions-in-depth).
+
+## Would you count the second vote?
+
+The band has time for one last song. Alice proves that she holds a valid ticket and that her [ballot commitment](/learn/cryptography/commitments-revisited) contains exactly one choice. The organizer counts her vote.
+
+A second later, she submits a fresh proof. Same ticket, same song. Both checks turn green again.
+
+**What would tell the organizer that Alice already voted?** A ticket can stay valid all evening. The right to vote lasts only until the first accepted ballot. We need to keep track of three different things.
+
+- The **ticket list** tells us who is eligible.
+- The **used-tag set** tells us whether this ticket has voted in this poll.
+- The **receipt log** records accepted ballots in order.
+
+## Which ticket is hers?
+
+The venue issues a million tickets. Each has a high-entropy secret $s$. The venue puts a commitment $L=H_{\text{ticket}}(s)$ at a leaf and publishes an authenticated ticket root $R_T$ for the poll.
+
+A complete binary tree padded to $2^{20}=1{,}048{,}576$ leaves needs **twenty sibling hashes** along one path. Revealing the left and right turns would reveal the ticket’s position. Alice supplies the path privately to a zero-knowledge circuit instead.
+
+<MathBox label="One step from a leaf toward the root">
+<div slot="formula">
+
+$$
+v_{i+1} =
+\begin{cases}
+H_{\text{node}}(v_i,b_i) & d_i=0 \\
+H_{\text{node}}(b_i,v_i) & d_i=1
+\end{cases}
+$$
+
+</div>
+
+Start with $v_0=L$. At level $i$, the sibling is $b_i$. The bit $d_i$ says whether the running value is the left child or the right child. The circuit checks that $v_{20}=R_T$.
+
+</MathBox>
+
+<Figure caption="Fig. 1 — Try a tree with eight tickets. Follow ticket 5 upward, then switch to the organizer’s view. Which details disappeared?">
+  <MerkleLab mode="ticket" />
+</Figure>
+
+The verifier checks the proof against the venue’s published root. Letting Alice choose her own root would let her supply her own guest list.
+
+## What should stay the same?
+
+A fresh proof can look different each time. The organizer needs a public tag that stays the same for one ticket **within one poll**. We call it a **nullifier**.
+
+$$
+N = H_{\text{vote}}(s,\text{poll ID})
+$$
+
+The circuit uses the same $s$ for membership and for the nullifier. It also checks the opening and voting rules for the public ballot commitment $C$. Together, these checks bind the proof to the poll, its ticket root, the tag and the ballot. The hash labels above stand for separate domains with unambiguous input encodings.
+
+<Figure caption="Fig. 2 — Change the song, then the poll. The numbers are illustrative tags. Real nullifiers use a much larger space.">
+  <MerkleLab mode="tag" />
+</Figure>
+
+The song never enters the nullifier calculation. Changing a vote cannot give Alice another tag for the same poll. A different poll gets its own identifier so the ticket can be used again.
+
+## Where would five have to be?
+
+Imagine a **sparse Merkle tree** with three-bit keys. Tags 2 and 7 are already used. Alice’s tag is 5. An empty leaf at address 0 tells us nothing about 5. We must check the address determined by the tag itself.
+
+<Figure caption="Fig. 3 — Select any tag. Read the bits from left to right on the way down. Gold marks the selected route. Filled leaves mark used tags.">
+  <MerkleDiagram mode="sparse" />
+</Figure>
+
+Five is $101_2$. From the root, go right, left, right. To verify absence, start with the agreed empty-leaf digest at that location. Combine it with the supplied siblings **in reverse path order** and check the result against the current used-tag root $R_U$. The circuit must derive or check the direction bits against the claimed tag.
+
+## How big is an empty tree?
+
+With 256-bit tags there are $2^{256}$ possible addresses. What would we store for an entire branch that has never been touched?
+
+<MathBox label="Default hashes by height">
+<div slot="formula">
+
+$$
+\begin{aligned}
+E_0 &= H_{\text{empty}}() \\
+E_{h+1} &= H_{\text{node}}(E_h,E_h)
+\end{aligned}
+$$
+
+</div>
+
+Every empty subtree of height $h$ has the same digest $E_h$. For example, four empty leaves give two copies of $E_1$, which combine to make $E_2$.
+
+</MathBox>
+
+We can store one default per height and keep only the exceptions. A proof can also omit predictable siblings if the verifier knows where to restore them. A circuit that reconstructs the full 256-level path still has 256 parent hashes to check.
+
+## Can you prove a gap?
+
+An **indexed Merkle tree** separates storage order from value order. New leaves occupy the next free slots. Each record also identifies the next larger value and its slot. Slot 0 is reserved for the start of the list.
+
+Alice authenticates the record for 2 against the current root. It says that **7 comes immediately after 2**. If every update preserved a single sorted chain containing all occupied records, the following inequality proves that 5 is absent.
+
+$$
+2 < 5 < 7
+$$
+
+<Figure caption="Fig. 4 — Insert 5. Compare the order of the physical slots with the order of the arrows. Then try the same gap proof again.">
+  <MerkleLab mode="gap" />
+</Figure>
+
+The insertion must authenticate the predecessor, check the gap and the fresh slot, and update both records consistently. After insertion, 2 points to 5 in slot 3, and 5 points back to 7 in slot 2. The old inequality becomes $2<5<5$, which is false.
+
+This example covers an interior gap. A full implementation also handles the start and end of the chain. Compared with a sparse tree, the depth now follows the number of storage slots. We pay for comparisons, link checks and multiple leaf updates.
+
+## Two votes arrive together
+
+Suppose copies A and B both prove that 5 is absent under $R_U$. While the proofs are being verified, A gets counted. The organizer records 5, changing the root to $R'_U$.
+
+<Figure caption="Fig. 5 — Follow the two submissions. A proof about an earlier state can still verify after the state changes.">
+  <MerkleLab mode="race" />
+</Figure>
+
+The system must check the expected root, record the tag and count the ballot in **one atomic operation**. Only one submission can commit the update from that old root. A stale proof by itself does not establish a duplicate. Another voter could also have changed the root. In this example a fresh check finds 5 already present.
+
+## What happens at receipt eight?
+
+The venue publishes one receipt per accepted ballot. Receipts arrive in order, and nobody knows the final count. A **Merkle Mountain Range** keeps a sequence of perfect binary trees. Their roots are called **peaks**.
+
+Seven receipts split into groups of four, two and one. Append receipt eight as a new one-leaf tree. Whenever the two rightmost trees have the same size, merge them.
+
+<Figure caption="Fig. 6 — Step through the three merges. The counts measure receipts beneath each peak. Receipt nine starts a new peak.">
+  <MerkleDiagram mode="range" />
+</Figure>
+
+$$
+\begin{aligned}
+7 &= 4+2+1 \\
+8 &= 4+2+1+1 \\
+  &= 4+2+2 = 4+4 \\
+  &= 8 \\
+9 &= 8+1
+\end{aligned}
+$$
+
+The merges work like carries in binary addition. A protocol can combine the peaks into a single public digest using its specified order and size encoding. The receipt log answers a different question from the used-tag set. It tells Alice where her accepted receipt appears in the history.
+
+<KeyTakeaways>
+
+- Prove membership against an authenticated ticket root while keeping the path private.
+- Derive a poll-specific nullifier from the same secret and check that it is unused.
+- Prove absence with an empty address in a sparse tree or an authenticated gap in an indexed tree.
+- Check and update shared state atomically. Use a Merkle Mountain Range for the growing receipt history.
+
+</KeyTakeaways>
+
+## Can the witness stay the same size?
+
+Alice needed twenty sibling hashes for a million tickets. What if the venue doubles its capacity? Can Alice keep a membership witness of the same size even as the list grows?
+
+Next, **Cryptographic Accumulators & Groups of Unknown Order**.
+
+**Further reading** — [Semaphore on scopes and nullifiers](https://docs.semaphore.pse.dev/faq), [Aztec on indexed Merkle trees](https://docs.aztec.network/developers/docs/foundational-topics/advanced/storage/indexed_merkle_tree) and [Grin on Merkle Mountain Ranges](https://docs.grin.mw/wiki/chain-state/merkle-mountain-range/).

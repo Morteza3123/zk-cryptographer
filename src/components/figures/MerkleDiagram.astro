@@ -1,0 +1,70 @@
+---
+import MerkleSteps from "./MerkleSteps.astro";
+interface Props { mode: "sparse" | "range" }
+const sparse = Astro.props.mode === "sparse";
+const initial = sparse ? 5 : 0;
+const sizes = [[4,2,1], [4,2,1,1], [4,2,2], [4,4], [8], [8,1]];
+const choices = sparse ? Array.from({length:8},(_,i)=>String(i)) :
+  ["7 receipts","Add 8","Pair","Four","Eight","Add 9"];
+const label = sparse ? "Select a three-bit tag" : "Step through the receipt log";
+const colors = ["#75caff","#d39aff","#87e6b1","#ffa88c"];
+const gold = "#ffcf74";
+const used = [2,7];
+
+function draw(step:number) {
+  const edges: {x:number,y:number,u:number,v:number,color:string}[] = [];
+  const nodes: {x:number,y:number,color:string,text:string,peak:boolean,filled:boolean}[] = [];
+  const widths = sparse ? [8] : sizes[step];
+  const count = widths.reduce((a,b)=>a+b,0);
+  function tree(start:number, n:number, group:number, peak:boolean) {
+    const x = 180 + (start + (n-count)/2) * 39;
+    const y = 176 - 49 * Math.log2(n);
+    const active = step>=start && step<start+n;
+    const filled = sparse && n===1 && used.includes(start);
+    const color = sparse ? (active ? gold : filled ? colors[1] : "#738ba5") : colors[group];
+    nodes.push({x,y,color,filled,peak:peak && !sparse,text:n===1 ? String(start+(sparse?0:1)) : ""});
+    if (n>1) {
+      for (const index of [start,start+n/2]) {
+        const child = tree(index,n/2,group,false);
+        edges.push({x,y,u:child.x,v:child.y,color:child.color});
+      }
+    }
+    return {x,y,color};
+  }
+  let offset=0;
+  widths.forEach((n,j)=>{tree(offset,n,j,true);offset+=n});
+  const bits=step.toString(2).padStart(3,"0");
+  const route=bits.split("").map(bit=>bit==="1"?"right":"left").join(" → ");
+  const summary=sparse ? bits+" · "+route : widths.length===1 ? "8 receipts · 1 peak" :
+    widths.join(" + ")+" = "+count+" receipts";
+  const result=sparse ? (used.includes(step) ? "Tag "+step+" is already used." : "The leaf at "+step+" is empty.") :
+    ["Three peaks cover seven receipts.","A single new leaf joins the log.","Receipts 7 and 8 form a pair.","Two pairs merge into a tree of four.","The two trees of four merge into one peak.","Receipt 9 stands alone beside the tree of eight."][step];
+  return {edges,nodes,summary,result};
+}
+---
+<MerkleSteps label={label} choices={choices} initial={initial}>
+  {choices.map((_,i)=>{
+    const {edges,nodes,summary,result}=draw(i);
+    return (
+      <div data-step hidden={i!==initial}>
+        <div class="summary">{summary}</div>
+        <svg viewBox="0 0 360 202" role="img" aria-label={summary+". "+result}>
+          {edges.map(e=><line x1={e.x} y1={e.y} x2={e.u} y2={e.v} stroke={e.color} stroke-width="2.4"/>)}
+          {nodes.map(n=>(
+            <g>
+              {n.peak && <circle cx={n.x} cy={n.y} r={n.text?18:14} fill="none" stroke={gold} stroke-width="2"/>}
+              <circle cx={n.x} cy={n.y} r={n.text?13:7.5} stroke={n.color} stroke-width="2.4"
+                fill={n.filled?"#ccadff":"#081526"}/>
+              {n.text && <text x={n.x} y={n.y+5} fill={n.filled?"#0a1422":"#fff"} text-anchor="middle" font-size="15">{n.text}</text>}
+            </g>
+          ))}
+        </svg>
+        <div>{result}</div>
+      </div>
+    );
+  })}
+</MerkleSteps>
+<style>
+  svg {display:block; width:100%; max-width:540px; margin:auto}
+  .summary {color:var(--gold); font:600 1.05em/1.5 monospace}
+</style>

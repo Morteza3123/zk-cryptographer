@@ -1,0 +1,92 @@
+---
+import MerkleSteps from "./MerkleSteps.astro";
+interface Props { mode: "ticket" | "tag" | "gap" | "race" }
+const { mode } = Astro.props;
+const {label, choices} = {
+  ticket: { label:"Who sees the path?", choices:["Alice’s circuit","Organizer"] },
+  tag: { label:"Change the ballot", choices:["First vote","Different song","Different poll"] },
+  gap: { label:"Update the indexed tree", choices:["Before","Insert 5","Retry 5"] },
+  race: { label:"Order the updates", choices:["Both arrive","Accept A","Check B"] },
+}[mode];
+const path = ["Leaf 5", "4–5", "4–7", "Root"];
+const siblings = ["4 on left", "6–7 on right", "0–3 on left"];
+const slots = ["Start", "2", "7", "5"];
+---
+<MerkleSteps label={label} choices={choices}>
+  {choices.map((_,i) => (
+    <div data-step hidden={i!==0}>
+      {mode==="ticket" && (i===0 ? (
+        <>
+          <div class="row">
+            {path.map((point,j) => <div class="cell">
+              <small>{j===0 ? "Start" : "Add "+siblings[j-1]}</small>{point}
+            </div>)}
+          </div>
+          <div>Address 101 · From the leaf, supply the left, right and left siblings.</div>
+        </>
+      ) : (
+        <>
+          <div class="row"><div class="cell">Ticket root</div><div class="cell">Poll ID</div>
+            <div class="cell">Nullifier</div><div class="cell">Ballot commitment</div></div>
+          <div class="yes">Proof verified · Ticket position stays private</div>
+        </>
+      ))}
+      {mode==="tag" && (
+        <>
+          <div class="row">
+            <div class="cell"><small>Ticket</small>Alice’s</div>
+            <div class:list={["cell",{new:i===2}]}><small>Poll</small>{i===2?"Encore":"Final song"}</div>
+            <div class:list={["cell",{new:i===1}]}><small>Song</small>{i===1?"B":"A"}</div>
+          </div>
+          <div class="chain">Ticket secret + poll ID → tag {i===2?"6":"5"}</div>
+          <div class:list={{no:i===1,yes:i!==1}}>{[
+            "Tag 5 is unused. Record it for this poll.",
+            "Same tag. The first vote already used 5.",
+            "New poll, new tag. Check it against the encore’s used tags.",
+          ][i]}</div>
+        </>
+      )}
+      {mode==="gap" && (
+        <>
+          <div class="row">
+            {slots.map((v,j) => <div class:list={["cell",{new:i>0 && (j===1 || j===3)}]}>
+              <small>Slot {j}</small>{j===3 && !i ? "Free" : v}
+              <small>{(i ? ["To slot 1","To slot 3","End","To slot 2"] : ["To slot 1","To slot 2","End","—"])[j]}</small>
+            </div>)}
+          </div>
+          <div class="chain">{i ? "2 → 5 → 7" : "2 → 7"}</div>
+          <div class:list={{no:i===2,yes:i!==2}}>{[
+            "2 < 5 < 7 · The successor of 2 is 7.",
+            "Slot 3 stores 5. Slot 1 now points to slot 3.",
+            "2 < 5 < 5 fails. The successor of 2 is already 5.",
+          ][i]}</div>
+        </>
+      )}
+      {mode==="race" && (
+        <>
+          <div class="row">
+            <div class="cell"><small>Copy A · root R</small>{i ? "Counted" : "Pending"}</div>
+            <div class:list={["cell",{stale:i===2}]}><small>Copy B · root R</small>{i===2 ? "Stale proof" : "Pending"}</div>
+          </div>
+          <div class="chain">{i ? "Current R′ · 2 → 5 → 7" : "Current R · 2 → 7"}</div>
+          <div>{["Both see the same gap under R.","One update records 5 and counts A.","B refers to R. The current root is R′. Only A counts."][i]}</div>
+        </>
+      )}
+    </div>
+  ))}
+</MerkleSteps>
+<style>
+  .row {display:grid; grid-auto-columns:1fr; grid-auto-flow:column; gap:.5rem}
+  .cell {display:grid; align-content:center; background:#0d2338; border:1px solid #3c628a;
+    padding:.75rem .28rem; color:var(--sky); border-radius:10px; overflow-wrap:anywhere}
+  small {display:block; font:500 .82rem/1.5 system-ui; color:#c0ccdf}
+  .chain {color:var(--gold); font:600 1.05em/1.6 monospace}
+  .new {border-color:#ffcd72; color:var(--gold)}
+  .yes {color:var(--mint)}
+  .no,.stale {color:var(--pink)}
+  .stale {border-color:#be6574}
+  @media(max-width:600px) {
+    .row {grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-flow:row}
+    .row:has(> :last-child:nth-child(3)) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+</style>
