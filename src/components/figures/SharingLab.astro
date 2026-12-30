@@ -1,0 +1,158 @@
+---
+import MerkleSteps from "./MerkleSteps.astro";
+
+const modes = {
+  line: { label: "Candidate secret", choices: ["Secret 5", "Secret 8", "Secret 9", "Secret 14"] },
+  pair: { label: "Recover from two shares", choices: ["Alice + Bob", "Bob + Cara", "Alice + Cara"] },
+  sales: { label: "Whose numbers are visible?", choices: ["Both booths", "Server 1", "Server 2", "Combine"] },
+  area: { label: "Build the product", choices: ["Triple", "Right strip", "Top strip", "Corner"] },
+  views: { label: "Choose one verifier challenge", choices: ["Commit", "Open 1 + 3", "Open 1 + 2", "Open 2 + 3"] },
+};
+interface Props { mode: keyof typeof modes }
+const { mode } = Astro.props;
+const settings = modes[mode];
+const mod = (x: number) => ((x % 17) + 17) % 17;
+const names = ["Alice", "Bob", "Cara"];
+const pairs = [[1,2], [2,3], [1,3]];
+const f = (x: number) => mod(5 + 4*x);
+const sales = [[9,13], [4,16]];
+const sums = sales[0].map((v,j) => mod(v + sales[1][j]));
+const tiles = [
+  ["ab", "3 × 2", 6], ["db", "2 × 2", 4], ["ea", "3 × 1", 3], ["de", "2 × 1", 2],
+] as const;
+const challenges = [[], [1,3], [1,2], [2,3]];
+---
+<MerkleSteps {...settings}>
+  {settings.choices.map((_, i) => {
+    const s = [5,8,9,14][i];
+    const r = mod(9 - s);
+    const points = [0,1,2,3].map(x => mod(s + r*x));
+    const [a,b] = pairs[i] ?? pairs[0];
+    const shown = tiles.slice(0,i+1);
+    return (
+      <div data-step hidden={i !== 0}>
+        {mode === "line" && (
+          <>
+            <div class="eq">f(x) = {s} + {r}x &nbsp; (mod 17)</div>
+            <svg viewBox="0 0 360 207" role="img" aria-label={points.map((y,x) => (names[x-1] ?? "Secret") + " at (" + x + ", " + y + ")").join(". ")}>
+              {points.map((y,x) => {
+                const px = 46 + 89*x;
+                const py = 160 - 8*y;
+                const color = x === 1 ? "var(--gold)" : x ? "var(--sky)" : "var(--mint)";
+                return (
+                  <g>
+                    {Array.from({length:17}, (_,k) => <circle cx={px} cy={160-8*k} r="1.8" fill="#435a76"/>)}
+                    <circle cx={px} cy={py} r="6" fill={color}/>
+                    <text x={px} y={py-12} fill={color}>({x}, {y})</text>
+                    <text x={px} y="187" fill={color}>{names[x-1] ?? "Secret"}</text>
+                  </g>
+                );
+              })}
+            </svg>
+            <small>Alice still sees 9. The slope is {r} because {s} + {r} ≡ 9 (mod 17).</small>
+          </>
+        )}
+        {mode === "pair" && (
+          <>
+            <div class="columns">
+              {names.map((name,j) => (
+                <div class:list={["cell",{lit:a===j+1 || b===j+1}]}>
+                  <small>{name}</small>
+                  {a===j+1 || b===j+1 ? <span>({j+1}, {f(j+1)})</span> : <span>—</span>}
+                </div>
+              ))}
+            </div>
+            <small>Slope in the field modulo 17</small>
+            <div class="eq">({f(b)} − {f(a)}) {b-a===2 ? "× 9" : "÷ 1"} ≡ 4</div>
+            <div class="cell result">Secret = {f(a)} − {a} × 4 = {mod(f(a)-a*4)}</div>
+          </>
+        )}
+        {mode === "sales" && (
+          <>
+            {i === 0 ? (
+              <div class="ledger">
+                <small>Sales</small><small>Server 1</small><small>Server 2</small>
+                {sales.map(([u,v],k) => (
+                  <><div class="cell lit">{k ? "B" : "A"} · {mod(u+v)}</div>
+                  <div class="cell">{u}</div><div class="cell violet">{v}</div></>
+                ))}
+              </div>
+            ) : i === 3 ? (
+              <>
+                <div class="columns">{sums.map((sum,j) => <div class:list={["cell",{violet:j===1}]}><small>Server {j+1}</small>{sum}</div>)}</div>
+                <div class="cell result">{sums.join(" + ")} ≡ {mod(sums[0]+sums[1])} tickets</div>
+              </>
+            ) : (
+              <>
+                <div class="columns">{sales.map((row,k) => <div class:list={["cell",{violet:i===2}]}><small>Share from {k ? "B" : "A"}</small>{row[i-1]}</div>)}</div>
+                <div class="eq">Server {i} adds {sales[0][i-1]} + {sales[1][i-1]} ≡ {sums[i-1]}</div>
+              </>
+            )}
+            <small>{i===0 ? "Each row sums to the booth’s sales modulo 17." : i===3 ? "Only the two server sums are combined." : "This server sees one share from each booth."}</small>
+          </>
+        )}
+        {mode === "area" && (
+          <>
+            <div class="product">
+              <div class="rectangle" aria-hidden="true">
+                {tiles.map(([, ,area],j) => <div class:list={["tile",{empty:j>i}]}>{j<=i ? area : "?"}</div>)}
+              </div>
+              <div class="legend">
+                {tiles.map(([term,dims,value],j) => <span class:list={{pending:j>i}}>{j<=i ? term+" = "+dims+" = "+value : term+" = ?"}</span>)}
+              </div>
+            </div>
+            <div class="eq">{shown.map(t=>t[2]).join(" + ")}{i===3 ? " = 15" : " + ? = 15"}</div>
+            <small>{["Start with the shared product of the masks.", "Multiply the public width d by the shared height b.", "Multiply the public height e by the shared width a.", "Both sides of the corner are public. Add its area once."][i]}</small>
+          </>
+        )}
+        {mode === "views" && (
+          <>
+            <div class="columns">
+              {[1,2,3].map(n => {
+                const open = challenges[i].includes(n);
+                return (
+                  <div class:list={["cell",{result:open}]}>
+                    <small>View {n}</small>
+                    <svg class="seal" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                      {open ? <path d="M8 4h24v32H8z M13 13h14 M13 20h14 M13 27h9"/> :
+                        <><rect x="7" y="16" width="26" height="20" rx="4"/><path d="M12 16V11a8 8 0 0 1 16 0v5 M20 24v4"/></>}
+                    </svg>
+                    {open ? "Open" : "Sealed"}
+                  </div>
+                );
+              })}
+            </div>
+            <div>{i ? "Compare messages between parties "+challenges[i].join(" and ")+ "." : "All three commitments come before the challenge."}</div>
+            <small>{i ? "Check both openings, the local steps and the output. The third view stays private." : "The verifier will choose one pair at random."}</small>
+          </>
+        )}
+      </div>
+    );
+  })}
+</MerkleSteps>
+
+<style>
+  small {display:block;color:#c0ccdf;font:500 .85rem/1.5 system-ui}
+  .eq {font:600 1.16em/1.5 "Cambria Math",Georgia,serif}
+  svg {width:100%;max-width:440px;margin:auto;display:block}
+  text {text-anchor:middle;font:600 14px system-ui}
+  .columns,.ledger {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:.55rem}
+  .ledger {grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}
+  .cell {display:grid;align-content:center;gap:.35rem;padding:.7rem .2rem;background:#0d2338;border:1px solid #3c628a;border-radius:10px;color:var(--sky);overflow-wrap:anywhere}
+  .lit {color:var(--gold);background:#30281b;border-color:#dfa944}
+  .result {color:var(--mint);background:#0e2d29;border-color:#3ea684}
+  .violet {color:#dcbdff;background:#241d36;border-color:#76569e}
+  .seal {width:2.1rem;margin:.25rem auto}
+  .product {display:flex;justify-content:center;align-items:center;gap:1.3rem;flex-wrap:wrap}
+  .rectangle {display:grid;width:min(100%,285px);aspect-ratio:5/3;grid-template-columns:3fr 2fr;grid-template-rows:1fr 2fr;gap:3px}
+  .tile {display:grid;place-items:center;box-shadow:inset 0 0 0 2px currentColor;border-radius:5px;font-size:1.25em}
+  .legend {display:grid;gap:.38em;text-align:left}
+  .tile:nth-child(-n+2) {grid-row:2}
+  .tile:nth-child(1),.legend span:nth-child(1) {color:var(--sky)}
+  .tile:nth-child(2),.legend span:nth-child(2) {color:#dcbdff}
+  .tile:nth-child(3),.legend span:nth-child(3) {color:var(--gold)}
+  .tile:nth-child(4),.legend span:nth-child(4) {color:var(--mint)}
+  .tile:not(.empty) {background:color-mix(in srgb,currentColor 13%,transparent)}
+  .tile.empty,.legend .pending:nth-child(n) {color:#8393a8}
+  .tile.empty {box-shadow:none;border:1px dashed #65758b}
+</style>

@@ -194,6 +194,12 @@ export const lessonManifest: Record<string, LessonModule[]> = {
         { num: "17", title: "Cryptographic Accumulators & Groups of Unknown Order", duration: "9:22", slug: "cryptographic-accumulators" },
       ],
     },
+    {
+      module: "Beyond single-party cryptography",
+      items: [
+        { num: "18", title: "Secret Sharing & Multiparty Computation", duration: "9:23", slug: "secret-sharing-and-mpc" },
+      ],
+    },
   ],
   fundamentals: [],
   "zk-development": [],
