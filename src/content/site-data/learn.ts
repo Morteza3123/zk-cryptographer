@@ -198,6 +198,7 @@ export const lessonManifest: Record<string, LessonModule[]> = {
       module: "Beyond single-party cryptography",
       items: [
         { num: "18", title: "Secret Sharing & Multiparty Computation", duration: "9:23", slug: "secret-sharing-and-mpc" },
+        { num: "19", title: "Oblivious Transfer, Garbled Circuits & VOLE", duration: "9:14", slug: "oblivious-transfer-garbled-circuits-and-vole" },
       ],
     },
   ],

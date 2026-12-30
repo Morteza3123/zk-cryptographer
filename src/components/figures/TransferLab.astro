@@ -1,0 +1,185 @@
+---
+import MerkleSteps from "./MerkleSteps.astro";
+
+const inputs = [4, 0, 7, 16];
+const votes = [1, 0, 7, 16];
+const modes = {
+  switch: { label: "Alice’s private choice", choices: ["Song 0", "Song 1"], initial: 1 },
+  expand: { label: "Read the OT table", choices: ["Expand a seed", "Correct columns", "Read a row"] },
+  vote: { label: "Alice’s vote and the observed result", choices: ["No → No", "Yes → No", "Yes → Yes"] },
+  gate: { label: "Evaluate a garbled AND gate", choices: ["Bob’s rows", "Shuffle", "Alice’s labels", "Decode"] },
+  lines: { label: "Bob’s private input", choices: inputs.map(n => "x = " + n) },
+  bit: { label: "Candidate vote", choices: votes.map(n => "Vote " + n) },
+};
+interface Props { mode: keyof typeof modes }
+const { mode } = Astro.props;
+const settings = modes[mode];
+const initial = "initial" in settings ? settings.initial : 0;
+const mod = (x: number) => ((x % 17) + 17) % 17;
+const rows = [0,1,2,3].map(n => {
+  const a = n >> 1, b = n % 2, out = a & b;
+  return {a,b,out, alice: ["Cedar","Moon"][a], bob: ["River","Kite"][b], result: out ? "Sun" : "Cloud"};
+});
+const shuffled = [2,0,3,1].map(n => rows[n]);
+const observations = [[0,0],[1,0],[1,1]];
+const functions = [
+  { expr:"3x + 2", color:"var(--sky)", at:(x:number) => mod(3*x+2) },
+  { expr:"5x + 6", color:"var(--gold)", at:(x:number) => mod(5*x+6) }
+];
+const field = Array.from({length:17},(_,k)=>k);
+const px = (x:number) => 30 + x*18.5;
+const py = (y:number) => 194 - y*11;
+---
+<MerkleSteps {...settings}>
+  {settings.choices.map((_,i) => {
+    const [a,out] = observations[i] ?? [];
+    const x = inputs[i], w = votes[i];
+    const t = w - 3, q = mod(14 + t*4), test = mod(w*(w-1));
+    return (
+      <div data-step hidden={i !== initial}>
+        {mode === "switch" && (
+          <>
+            <svg viewBox="0 0 348 145" role="img" aria-label={"Only key "+i+" reaches Alice"}>
+              {[0,1].map(n => {
+                const y = 36+n*73;
+                const color = n===i ? "var(--gold)" : "#93a3bc";
+                return (
+                  <g stroke={color} fill="none" stroke-width="2.6">
+                    <circle cx="21" cy={y} r="10"/>
+                    <path d={"M31 "+y+"h27m-6 0v8m-7 -8v6"}/>
+                    <text x="87" y={y+5} stroke="none" fill={color}>Key {n}</text>
+                    <path d={"M115 "+y+"H146"} />
+                    <circle cx="149" cy={y} r="3"/>
+                  </g>
+                );
+              })}
+              <path d={"M154 "+(36+73*i)+"L203 72H252"} fill="none" stroke="var(--gold)" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="203" cy="72" r="6" fill="var(--gold)"/>
+              <circle cx="292" cy="72" r="37" stroke="var(--sky)" stroke-width="2" fill="#102943"/>
+              <circle cx="292" cy="72" r="29" stroke="#47749f" fill="none"/>
+              <path d="M287 56L307 72L287 88Z" fill="var(--mint)"/>
+              <text x="292" y="132" fill="var(--mint)">Song {i}</text>
+            </svg>
+            <div class="pair">
+              <div class="cell"><small>Bob sees</small>One transfer</div>
+              <div class="cell yes"><small>Alice receives</small>Key {i}</div>
+            </div>
+            <small>Song {1-i} stays locked. Bob gets no selection bit.</small>
+          </>
+        )}
+        {mode === "expand" && (
+          <>
+            <svg viewBox="0 0 348 184" role="img" aria-label={["One seed expands into a column","Corrections align the two tables","One row provides material for a transfer"][i]}>
+              {["Alice","Bob"].map((name,j)=>(
+                <g transform={"translate("+(15+j*189)+",0)"}>
+                  <text x="64" y="17" fill={j?"#d8b6ff":"var(--sky)"}>{name}</text>
+                  {Array.from({length:56},(_,k)=>{
+                    const col=k%8, r=Math.floor(k/8);
+                    const lit=i===2 ? r===3 : i===0 ? col===2 : true;
+                    return <rect x={16*col} y={29+r*20} width="13" height="16" rx="3" fill={lit ? (i===2 ? "var(--gold)" : j ? "#c99aff" : "var(--sky)") : "#263951"}/>;
+                  })}
+                </g>
+              ))}
+              {i===1 && <path d="M151 97h44m-10 -9l10 9 -10 9" fill="none" stroke="var(--gold)" stroke-width="3"/>}
+            </svg>
+            <div>{["One column per base transfer","Alice sends corrections to Bob","One row per album"][i]}</div>
+            <small>{["Each expanded column has 1,000 bits. The diagram shows seven positions.","The colors identify each party’s table. Their bit values can differ.","Bob derives two masks from his data. Alice derives one matching mask."][i]}</small>
+          </>
+        )}
+        {mode === "vote" && (
+          <>
+            <div class="grid">
+              {["Alice","Bob","AND"].map(name=><small>{name}</small>)}
+              {rows.map(r=>(
+                <div class:list={["triple",{yes:r.a===a && r.out===out}]}>
+                  <span>{r.a}</span><span>{r.b}</span><span>{r.out}</span>
+                </div>
+              ))}
+            </div>
+            <div>{i===0 ? "Bob could have voted either way." : "Bob must have voted "+(out?"yes.":"no.")}</div>
+            <small>{i===0 ? "With Alice at 0, both rows give 0." : "With Alice at 1, the result is Bob’s bit."}</small>
+          </>
+        )}
+        {mode === "gate" && (
+          <>
+            <div class="grid">
+              {i===0 ? (
+                <>
+                  {["Alice","Bob","Output"].map(n=><small>{n}</small>)}
+                  {rows.map(r=><div class:list={["triple",{active:r.out===1}]}><span>{r.alice}</span><span>{r.bob}</span><span>{r.result}</span></div>)}
+                </>
+              ) : (
+                <>
+                  <div class="full">{i===1 ? "Four encrypted rows" : "Cedar + Kite"}</div>
+                  {shuffled.map((r,j)=>{
+                    const open=i>=2 && r.a===0 && r.b===1;
+                    return <div class:list={["triple",{yes:open}]}>
+                      <small>Row {j+1}</small>
+                      <span>{open ? "Open" : "Sealed"}</span>
+                      <span>{open ? r.result : "••••"}</span>
+                    </div>;
+                  })}
+                </>
+              )}
+            </div>
+            {i===3 && <div class="pair"><div class="cell yes">Cloud = 0</div><div class="cell">Sun = 1</div></div>}
+            <small>{["Bob encrypts Sun under Moon and Kite. The other three pairs each protect Cloud.","Alice sees the shuffled ciphertexts without the input dictionary.","Alice got Cedar via OT and Kite directly. Only one row opens.","The final output key tells Alice that Cloud means no. Bob’s vote stays private here."][i]}</small>
+          </>
+        )}
+        {mode === "lines" && (
+          <>
+            <svg viewBox="0 0 350 228" role="img" aria-label={"At "+x+" the outputs are "+functions.map(f=>f.at(x)).join(" and ")}>
+              {[0,4,8,12,16].map(n=>(
+                <g>
+                  <path d={"M30 "+py(n)+"H326 M"+px(n)+" 18V194"} fill="none" stroke="#394e68"/>
+                  <text x={px(n)} y="216" fill="#bfcee1">{n}</text>
+                  <text x="11" y={py(n)+4} fill="#bfcee1">{n}</text>
+                </g>
+              ))}
+              <line x1={px(x)} x2={px(x)} y1="7" y2="200" stroke="#d9b3ff" stroke-dasharray="4 3" stroke-width="2"/>
+              {functions.map((f,j)=>field.map(k=>(
+                <g>
+                  <circle cx={px(k)} cy={py(f.at(k))} r={j && k===15 ? 6 : 3.5} fill={j && k===15 ? "none":f.color} stroke={f.color} stroke-width="1.4"/>
+                  {k===x && <circle cx={px(k)} cy={py(f.at(k))} r="8" stroke={f.color} stroke-width="2" fill="none"/>}
+                </g>
+              )))}
+            </svg>
+            <div class="pair">{functions.map(f=><div class="cell" style={{color:f.color}}><small>{f.expr}</small>{f.at(x)}</div>)}</div>
+            <div>Bob receives ({functions.map(f=>f.at(x)).join(", ")})</div>
+          </>
+        )}
+        {mode === "bit" && (
+          <>
+            <div class="cell"><small>Alice sends the difference</small>{w} − 3 = {t}</div>
+            <div class="pair">
+              <div class="cell"><small>Bob adjusts</small>14 + ({t}) × 4<div>≡ {q}</div></div>
+              <div class="cell"><small>New line</small>{w} × 4 + 2<div>≡ {mod(w*4+2)}</div></div>
+            </div>
+            <div class:list={["cell",test===0 ? "yes":"no"]}>
+              <small>Voting rule modulo 17</small>
+              <span>{w} × ({w} − 1) ≡ {test}</span>
+              <span>{test===0 ? "Valid vote" : "Invalid vote"}</span>
+            </div>
+            <small>The two answers agree. {test===0 ? "The product is also zero." : "The product must be zero for a valid ballot."}</small>
+          </>
+        )}
+      </div>
+    );
+  })}
+</MerkleSteps>
+
+<style>
+  small {display:block;color:#bed0e6;font:500 .87rem/1.45 system-ui}
+  svg {display:block;margin:auto;width:100%;max-width:455px}
+  text {text-anchor:middle;font:600 14px system-ui}
+  .pair,.grid,.triple {display:grid;gap:.48rem;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid,.triple {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cell,.triple {border-radius:10px;padding:.62rem .25rem;background:#0d2137;border:1px solid #3b5c7e;color:var(--sky)}
+  .cell {display:grid;align-content:center;gap:.23rem}
+  .triple,.full {grid-column:1/-1;align-items:center}
+  .triple {color:#bfd0e2}
+  .active {background:#312719;color:var(--gold);border-color:#deb05c}
+  .yes {background:#0e3029;color:var(--mint);border-color:#3ea684}
+  .no {background:#331c28;color:var(--pink);border-color:#c7607a}
+  @media(max-width:480px){.pair,.grid,.triple{gap:.25rem}.cell,.triple{font-size:.87rem}.triple small{font-size:.77rem}}
+</style>

@@ -1,0 +1,197 @@
+---
+track: cryptography
+module: "Beyond single-party cryptography"
+lessonNumber: "19"
+title: "Oblivious Transfer, Garbled Circuits & VOLE"
+duration: "9:14"
+description: "Alice can play one of two unreleased songs. Can she get the right key without giving away her choice? Follow a private switch into a garbled AND gate, then use two lines to check a hidden vote."
+order: 19
+youtubeHref: "https://youtu.be/iwONHHBm_yY"
+prevTitle: "Secret Sharing & Multiparty Computation"
+prevHref: "/learn/cryptography/secret-sharing-and-mpc"
+nextTitle: "Lattice Cryptography & Post-Quantum Security"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import TransferLab from "../../components/figures/TransferLab.astro";
+
+**Before you start**, review [Math 06 — Finite Fields](/learn/math/finite-fields), [Cryptography 07 — PRGs, PRFs, MACs & KDFs](/learn/cryptography/prgs-prfs-macs-and-kdfs), [Cryptography 08 — Symmetric Encryption & AEAD](/learn/cryptography/symmetric-encryption-and-aead) and [Cryptography 15 — Commitments Revisited](/learn/cryptography/commitments-revisited).
+
+## Two songs, one giveaway
+
+Bob is running a blind listening test. The band has recorded two songs. Alice may preview either one, but the band wants her feedback without knowing which song she picked.
+
+Bob encrypts the songs under independent keys and sends Alice both files. Alice wants the second song. She types “Can you send me key 1?” and stops. **The request itself gives away her choice.**
+
+Can Bob give Alice the right key without finding out which key that is?
+
+## A private switch
+
+Imagine a box with two slots on Bob’s side and a switch on Alice’s side. Bob inserts two keys. Alice sets the switch once. She gets one key, and Bob never sees the position of the switch.
+
+<Figure caption="Fig. 1 — Try two separate listening tests. Change Alice’s selection, then compare what each participant learns.">
+  <TransferLab mode="switch" />
+</Figure>
+
+<MathBox label="One-out-of-two oblivious transfer">
+<div slot="formula">
+
+$$
+\begin{aligned}
+\text{Bob's inputs} &: (K_0,K_1)\\
+\text{Alice's input} &: c\in\{0,1\}\\
+\text{Alice receives} &: K_c
+\end{aligned}
+$$
+
+</div>
+
+In an ideal transfer Bob learns nothing about $c$. Alice learns nothing about $K_{1-c}$ beyond what she could infer from her own input and the selected key.
+
+</MathBox>
+
+This is **oblivious transfer**, or OT. A protocol implements the switch through messages between the parties. The box is a way to describe the privacy goal.
+
+What if Alice can come back tomorrow? With the same pair of keys, two transfers let her collect both. For this listening test, Bob also needs a rule that permits just one transfer per listener.
+
+## A thousand albums
+
+Now give each of a thousand albums its own pair of previews. Alice can choose a different song on each album. Running a separate public-key protocol for every album would repeat much of the setup work.
+
+**OT extension** starts with a small batch of base transfers. In the classic IKNP construction the roles reverse during this step. Alice supplies pairs of random seeds. Bob receives one seed from each pair.
+
+Each seed expands through a pseudorandom generator into a column of 1,000 bits. Alice sends corrections that depend on her choices and her expanded seeds. Bob adjusts his columns without seeing her choice vector. Now read **across** the tables.
+
+<Figure caption="Fig. 2 — The grid shows a few rows and columns of the larger tables. Follow a seed down a column, then read across one album’s row.">
+  <TransferLab mode="expand" />
+</Figure>
+
+Each row supplies material for one extended transfer. Bob derives two masks for that row. Alice can derive the matching mask for the choice she made. The parties still do work per album, but they share the expensive setup across the batch.
+
+## What does the encore reveal?
+
+The band will play an acoustic encore only if both Alice and Bob vote yes. Write yes as $1$ and no as $0$. Alice learns the result $a\land b$.
+
+Suppose Alice votes no and the result is no. Could Bob have voted yes? Now change just Alice’s vote to yes and keep the result at no. What must Bob have voted?
+
+<Figure caption="Fig. 3 — Pick Alice’s vote and the result she observes. A highlighted row is consistent with both facts. Count the remaining possibilities for Bob.">
+  <TransferLab mode="vote" />
+</Figure>
+
+When Alice votes no, either vote from Bob leads to the same result. When she votes yes, the result equals Bob’s vote. **A private protocol can still reveal everything implied by the answer.**
+
+For this single gate, Bob could put $0$ and $b$ into the two OT slots. Alice selects with $a$ and gets exactly $a\land b$. But if we repeat this for every gate in a large circuit, Alice could see intermediate results. How can one gate feed the next while its output stays private?
+
+## Four rows, one that opens
+
+Bob gives each wire two random labels. One stands for zero and one for one. We’ll use names in place of long random strings. The dictionary below is for us and Bob. Alice doesn’t get the input dictionary.
+
+| Wire | Zero | One |
+| --- | --- | --- |
+| Alice | Cedar | Moon |
+| Bob | River | Kite |
+| Output | Cloud | Sun |
+
+Start with two yes votes. The labels are Moon and Kite. Bob uses them together to encrypt **Sun**, the output label for one. He does the same for all four rows and shuffles the ciphertexts. That’s a **garbled gate**.
+
+<Figure caption="Fig. 4 — Follow one evaluation. Bob votes yes, Alice votes no. Switch from Bob’s construction to Alice’s view and watch which row opens.">
+  <TransferLab mode="gate" />
+</Figure>
+
+Bob sends Alice **Kite** directly. It looks random to her. To get her own label, Alice uses OT with Bob’s pair $(\text{Cedar},\text{Moon})$. She selects zero and receives Cedar. Bob doesn’t learn which label she took.
+
+Cedar and Kite open one row. Out comes Cloud. Only when Bob gives her the **output dictionary** does Alice learn that Cloud means no. The two rows where Alice votes no both produce Cloud, so the result leaves Bob’s vote ambiguous.
+
+In **Yao’s garbled circuits**, an intermediate output label can serve as an input label for the next gate. Only the designated final outputs need decoding. Here we assume both parties follow the protocol, even if they try to learn more from what they see.
+
+## Two lines at one hidden point
+
+OT lets Alice choose a message. Let’s change both the roles and the question. Alice now holds a private line $f(x)=3x+2$. Bob has a private input $x=4$. He wants just the value of the line at four. Alice should learn nothing about his input.
+
+Work in $\mathbb F_{17}$. Bob receives $3\cdot4+2=14$. This is **oblivious linear evaluation**, or OLE. Add a second line $g(x)=5x+6$ and evaluate it at the same input.
+
+<Figure caption="Fig. 5 — Move Bob’s input. Each dot is a field element paired with its output. The teaching view shows both lines. Bob receives only the two values at his chosen input.">
+  <TransferLab mode="lines" />
+</Figure>
+
+<MathBox label="Vector oblivious linear evaluation">
+<div slot="formula">
+
+$$
+\begin{aligned}
+q_i &= u_i\Delta+v_i\\
+q_1 &= 3\cdot4+2=14\\
+q_2 &= 5\cdot4+6=26\equiv9\pmod{17}
+\end{aligned}
+$$
+
+</div>
+
+Alice holds the slopes $u_i$ and offsets $v_i$. Bob holds one point $\Delta$ and the vector of answers $(14,9)$. The same $\Delta$ appears in every row. That shared input is what connects the evaluations in VOLE.
+
+</MathBox>
+
+## Commit to a vote
+
+For this application, start with **fresh random VOLE data**. Suppose the first slope and offset happen to be $u=3$ and $v=2$. Bob’s secret point is $\Delta=4$ and his answer is $q=14$. Alice wants to commit to a vote $w=1$.
+
+She sends just the difference $t=w-u=1-3=-2$. Bob adjusts his answer using his private point.
+
+$$
+\begin{aligned}
+q' &= q+t\Delta\\
+   &=14+(-2)\cdot4=6
+\end{aligned}
+$$
+
+Why does this work? Substitute $q=u\Delta+v$ and the old slope cancels.
+
+$$
+u\Delta+v+(w-u)\Delta=w\Delta+v
+$$
+
+The new line has slope one and the same offset two. At four, it gives six. Alice keeps the vote and offset. Bob holds a check value tied to his private point. A fresh uniform offset hides the original slope from Bob, and the random slope masks the vote in the difference Alice sends.
+
+## Could Alice commit to seven?
+
+Yes. The calculation works for **every field element**. To show that the committed value represents one vote, Alice needs a separate proof.
+
+<Figure caption="Fig. 6 — Try a different vote in each independent example. Compare the adjusted answer with the new line, then check the voting rule. The fixed numbers let us compare examples by hand.">
+  <TransferLab mode="bit" />
+</Figure>
+
+<MathBox label="The extra rule">
+<div slot="formula">
+
+$$
+w(w-1)=0\quad\text{in }\mathbb F_{17}
+$$
+
+</div>
+
+A product in a field is zero only if one of its factors is zero. So the only possible votes are $0$ and $1$. For seven we get $7\cdot6=42\equiv8\pmod{17}$. The commitment calculation succeeds and the ballot fails.
+
+</MathBox>
+
+A VOLE-based zero-knowledge proof system such as **QuickSilver** can check a multiplication constraint on committed values without opening the vote. The verifier must check the rule on the **same value** Alice committed to. Sending the product itself could leak information about an invalid vote.
+
+The field of 17 elements is for hand calculations. A real protocol needs appropriate security parameters and fresh correlations. Reusing a slope for two votes would expose their difference.
+
+<KeyTakeaways>
+
+- OT gives the receiver one selected message while keeping the selection private from the sender.
+- OT extension spreads the setup cost across many transfers.
+- Garbled gates pass labels between gates. The final answer can still imply something about another input.
+- VOLE evaluates many lines at one hidden point. A separate constraint proves that a committed field element is a valid vote.
+
+</KeyTakeaways>
+
+## What if the answers are slightly off?
+
+With $x=2$ and $y=1$, the expressions $2x+y$, $x+3y$ and $3x+2y$ give $5,5,8$. Now add $1,-1,1$. We see $6,4,9$. How could Alice prove she followed the rules when every answer looks wrong?
+
+Next, **Lattice Cryptography & Post-Quantum Security**.
+
+**Further reading** — [Evans, Kolesnikov and Rosulek on secure computation](https://securecomputation.org/docs/pragmaticmpc.pdf#page=37), [VOLE-based interactive commitments](https://chain.link/blog/vole-based-interactive-commitments) and [the QuickSilver paper](https://eprint.iacr.org/2021/076).
