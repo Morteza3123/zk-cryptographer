@@ -199,6 +199,7 @@ export const lessonManifest: Record<string, LessonModule[]> = {
       items: [
         { num: "18", title: "Secret Sharing & Multiparty Computation", duration: "9:23", slug: "secret-sharing-and-mpc" },
         { num: "19", title: "Oblivious Transfer, Garbled Circuits & VOLE", duration: "9:14", slug: "oblivious-transfer-garbled-circuits-and-vole" },
+        { num: "20", title: "Lattice Cryptography & Post-Quantum Security", duration: "8:56", slug: "lattice-cryptography-and-post-quantum-security" },
       ],
     },
   ],

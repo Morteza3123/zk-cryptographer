@@ -1,0 +1,206 @@
+---
+track: cryptography
+module: "Beyond single-party cryptography"
+lessonNumber: "20"
+title: "Lattice Cryptography & Post-Quantum Security"
+duration: "8:56"
+description: "Alice gets three answers wrong on purpose. Follow the missing column from noisy equations to lattices, polynomial rings and a zero-knowledge proof that every error is small."
+order: 20
+youtubeHref: "https://youtu.be/uuZUNFPGqdE"
+prevTitle: "Oblivious Transfer, Garbled Circuits & VOLE"
+prevHref: "/learn/cryptography/oblivious-transfer-garbled-circuits-and-vole"
+nextTitle: "Real-World Protocols in ZK Applications"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import LatticeLab from "../../components/figures/LatticeLab.astro";
+
+**Before you start**, review [Math 04 — Modular Arithmetic](/learn/math/modular-arithmetic), [Math 08 — Polynomial Arithmetic](/learn/math/polynomial-arithmetic), [Math 22 — Linear Algebra over Finite Fields](/learn/math/linear-algebra-finite-fields) and [Cryptography 01 — Complexity & NP Relations](/learn/cryptography/complexity-and-np-relations).
+
+## Three wrong answers
+
+At the end of the [last lesson](/learn/cryptography/oblivious-transfer-garbled-circuits-and-vole), Alice picked two numbers, $x=2$ and $y=1$. Try the first row yourself. What is $2x+y$?
+
+You get five. Alice wrote down **six**. Try the other two rows and you’ll find that every answer is off by one. Yet Alice says she followed the rules exactly.
+
+<Figure caption="Fig. 1 — Compare your answers with Alice’s. Reveal the missing column, then switch to the verifier’s view.">
+  <LatticeLab mode="rows" />
+</Figure>
+
+Alice added a small **error** to each answer on purpose. The public matrix $A$ holds the coefficients. The secret vector $s$ holds her two numbers. Her private vector $e$ records the changes. Everyone sees the result $b$.
+
+<MathBox label="The missing column">
+<div slot="formula">
+
+$$
+b\equiv As+e\pmod{17}
+$$
+
+$$
+\begin{pmatrix}6\\4\\9\end{pmatrix}
+=
+\begin{pmatrix}2&1\\1&3\\3&2\end{pmatrix}
+\begin{pmatrix}2\\1\end{pmatrix}
++
+\begin{pmatrix}1\\-1\\1\end{pmatrix}
+$$
+
+</div>
+
+The second row gives $1\cdot2+3\cdot1-1=4$. Writing the last term as $+16$ gives the same result modulo 17.
+
+</MathBox>
+
+## Could any secret fit?
+
+Keep the public answers fixed. If Alice can choose any errors, she can pick any $s$ and set $e=b-As$. The equation alone would always work.
+
+Now add one rule. In our example, every error must be **one step backward, no step, or one step forward**. What happens if Alice claims her secret is $(0,0)$?
+
+<Figure caption="Fig. 2 — Change the proposed secret while keeping b fixed. Read the required changes as signed steps around a clock with 17 positions.">
+  <LatticeLab mode="bound" />
+</Figure>
+
+With the zero vector, all three exact answers are zero. Getting from zero to nine takes nine forward steps or eight backward steps. Even the shorter trip is too long. This is why we measure the error using a representative near zero. In this field, $16$ represents $-1$ and $9$ represents $-8$.
+
+## Learning with errors
+
+Hide the secret and the errors. Imagine adding more rows. Each new row uses fresh, uniformly random coefficients, the **same secret** and a fresh error sampled from a specified distribution.
+
+$$
+b_i\equiv\langle a_i,s\rangle+e_i\pmod q
+$$
+
+This is the pattern behind **Learning With Errors** (LWE). The two common questions use the same kind of public data.
+
+- **Search LWE** asks for the secret from the noisy samples.
+- **Decision LWE** asks whether the samples follow the noisy rule or whether the answers are independent and uniform.
+
+Our three fixed rows and three allowed errors are a classroom example. A cryptographic scheme specifies its dimensions, modulus and distributions. Where does the word *lattice* enter the picture?
+
+## A grid you can tilt
+
+Start at the origin. One move takes you two steps right and one up. The other takes you one right and three up. Take each move once and you arrive at $(3,4)$. You can repeat either move or walk it backward. You must always take whole moves.
+
+<Figure caption="Fig. 3 — Follow the two colored moves from the origin. Try walking backward, then look at the grid of reachable points.">
+  <LatticeLab mode="grid" />
+</Figure>
+
+The two vectors form a basis for this particular lattice. Each point has the form
+
+$$
+m(2,1)+n(1,3),\qquad m,n\in\mathbb Z.
+$$
+
+The drawing uses two dimensions. Alice’s original matrix produces **three** answers, so each exact answer vector is a point in three dimensions. Take all the possible exact answers and include every copy obtained by shifting any coordinate by a multiple of 17. This gives the output lattice
+
+$$
+\Lambda=\{As+17z:s\in\mathbb Z^2,\ z\in\mathbb Z^3\}.
+$$
+
+Alice starts at $(5,5,8)$. One step forward, one back and one forward take her to $(6,4,9)$. Her error describes the displacement from the exact point.
+
+## A lattice on the input side
+
+There’s another way to use a matrix. Collect the integer inputs that it sends to zero modulo $q$. If two inputs land on zero, so does their sum. Their negatives do too.
+
+<MathBox label="Short Integer Solution (SIS)">
+<div slot="formula">
+
+$$
+Az\equiv 0\pmod q,\qquad 0<\lVert z\rVert_2\leq\beta
+$$
+
+</div>
+
+For a given matrix, modulus and length bound, the goal is a short, nonzero integer vector satisfying the equation. The zero vector would make the first check trivial. The lower bound rules it out.
+
+</MathBox>
+
+Keep the two pictures separate. In the first, we plotted exact **outputs** and a nearby noisy answer. In the second, we collected **inputs** whose outputs are zero.
+
+## When a number becomes a polynomial
+
+Take one matrix entry and give it four slots. Read them from the constant term up to the coefficient of $X^3$. Our example starts with $1+2X+3X^3$. Multiplying by $X$ shifts every coefficient one slot to the right. What happens to the three at the end?
+
+<Figure caption="Fig. 4 — Follow the gold coefficient through multiplication by X. The last slot wraps to the front and changes sign.">
+  <LatticeLab mode="ring" />
+</Figure>
+
+We’re working in the example ring $\mathbb F_{17}[X]/(X^4+1)$. Here $X^4=-1$, so
+
+$$
+\begin{aligned}
+X(1+2X+3X^3)&=X+2X^2+3X^4\\
+&=-3+X+2X^2.
+\end{aligned}
+$$
+
+This is the kind of arithmetic used in **Ring-LWE**. In **Module-LWE**, vectors and matrices have polynomial entries. The four slots keep the example small enough to follow by hand.
+
+## Protecting an unreleased recording
+
+The band sends a private recording today. Someone could save both the encrypted file and the key exchange for years. The band has to decide **today** how long that recording needs to stay private.
+
+A sufficiently capable quantum computer running Shor’s algorithm would put RSA and elliptic curve key exchange at risk. Grover’s algorithm gives a quadratic speedup for generic search. That difference matters when we discuss symmetric encryption.
+
+<Figure caption="Fig. 5 — Choose the band’s goal. Establishing a shared secret, protecting a file and verifying a release are three different jobs.">
+  <LatticeLab mode="band" />
+</Figure>
+
+**ML-KEM** is a standardized module-lattice mechanism for establishing a shared secret. The band authenticates the recipient’s public key, establishes the secret and derives a key for [authenticated encryption](/learn/cryptography/symmetric-encryption-and-aead).
+
+When the band publishes the recording, fans may want to verify its origin. That calls for a [digital signature](/learn/cryptography/digital-signatures). **ML-DSA** uses module lattices. **SLH-DSA** uses hashes. Both run on ordinary computers.
+
+## What does Alice actually prove?
+
+Return to the three answers. The verifier knows $A$ and $b$. Alice wants to show that she knows **a** secret and small errors that fit all three rows. The proof has to check both rules on the same witness.
+
+<MathBox label="One public statement, one private witness">
+<div slot="formula">
+
+$$
+\begin{aligned}
+\text{Public}&:\ (A,b)\\
+\text{Private}&:\ (s,e)\\
+As+e&=b\\
+e_i(e_i-1)(e_i+1)&=0\quad\text{for every }i
+\end{aligned}
+$$
+
+</div>
+
+All checks take place in $\mathbb F_{17}$. The linear equations reproduce the public answers. The products restrict each error separately.
+
+</MathBox>
+
+Remember the voting rule $v(v-1)=0$? A vote had two allowed values. Adding one more factor lets us allow a third. A product in a field is zero exactly when at least one factor is zero.
+
+<Figure caption="Fig. 6 — Choose an error. Which factor vanishes? Try 2, then try 16 and recall how the field represents −1.">
+  <LatticeLab mode="proof" />
+</Figure>
+
+For $e_i=2$ we get $2\cdot1\cdot3=6$. That error fails. For $e_i=16$, the last factor is $17$, which is zero in the field.
+
+The diagram reveals an example so you can check the arithmetic. In a zero-knowledge proof of knowledge, Alice keeps the witness private. The claim concerns a valid explanation for the answers. It doesn’t require that Alice’s explanation be unique.
+
+**Is the proof itself post-quantum?** That depends on the proof system and its assumptions too. Checking a lattice equation alone gives no such guarantee.
+
+<KeyTakeaways>
+
+- The equation $b=As+e$ only tells part of the story. The rules for $e$ determine what Alice must demonstrate.
+- Whole combinations of basis vectors form a lattice. Noisy outputs and short inputs describe different geometric questions.
+- ML-KEM establishes a secret. ML-DSA and SLH-DSA authenticate signed messages.
+- A proof must enforce the public equations and the allowed errors together.
+
+</KeyTakeaways>
+
+## Would you let Alice in?
+
+At the concert gate, Alice proves that the ticket company signed an email containing the word “confirmed.” The next line says “Status: cancelled.” Which part of the email should the gate have checked?
+
+Next, **Real-World Protocols in ZK Applications**.
+
+**Further reading** — NIST’s [introduction to post-quantum cryptography](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography) and the standards for [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final), [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) and [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final).
