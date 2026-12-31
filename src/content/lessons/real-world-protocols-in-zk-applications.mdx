@@ -1,0 +1,189 @@
+---
+track: cryptography
+module: "Beyond single-party cryptography"
+lessonNumber: "21"
+title: "Real-World Protocols in ZK Applications"
+duration: "9:12"
+description: "Alice’s ticket was cancelled, but her proof passes. Follow the evidence from a signed email to a live website, a token and an electronic passport to see exactly what the gate can verify."
+order: 21
+youtubeHref: "https://youtu.be/bbs0mhXG98o"
+prevTitle: "Lattice Cryptography & Post-Quantum Security"
+prevHref: "/learn/cryptography/lattice-cryptography-and-post-quantum-security"
+nextTitle: "Implementing Cryptography Safely"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import ProtocolLab from "../../components/figures/ProtocolLab.astro";
+
+**Before you start**, review [Cryptography 01 — Complexity & NP Relations](/learn/cryptography/complexity-and-np-relations), [06 — Hash Functions in Depth](/learn/cryptography/hash-functions-in-depth), [08 — Symmetric Encryption & AEAD](/learn/cryptography/symmetric-encryption-and-aead) and [11 — Digital Signatures](/learn/cryptography/digital-signatures).
+
+## Would you let Alice in?
+
+The band from the [last lesson](/learn/cryptography/lattice-cryptography-and-post-quantum-security) is playing tonight. Alice wants to get in without showing the person at the gate her name, email address or ticket price.
+
+Her phone proves that the ticket company signed an email containing the word **confirmed**. The scanner turns green. Before you wave her through, read the next line.
+
+<Figure caption="Fig. 1 — Keep the email fixed. Change the question, then switch to the gate’s view.">
+  <ProtocolLab mode="mail" />
+</Figure>
+
+Both checks passed. The word appears in a sentence about Monday. The current status field says **cancelled**. A proof can answer the question we wrote exactly and still leave the question we care about unanswered.
+
+## What did the company sign?
+
+Open the original email. Its **DomainKeys Identified Mail** (DKIM) signature includes a signing domain, a selector and a body hash. In our example, the domain is **tickets.example** and the selector is **mail**. Together they point to the DNS record at **mail._domainkey.tickets.example**.
+
+The gate decides which domain it trusts. It needs an authenticated source for that domain’s key, such as a key registry it maintains. Letting Alice supply an arbitrary public key would change the claim.
+
+<Figure caption="Fig. 2 — Compare the signed body hash with a fresh calculation. The symbols h₁, h₂ and h₃ stand for different digests. Try a genuine message from a different signer.">
+  <ProtocolLab mode="dkim" />
+</Figure>
+
+DKIM specifies formatting rules called **canonicalization**. The verifier applies them before hashing. For this ticket template the gate requires coverage of the entire canonicalized body and rejects signatures that limit the signed body length.
+
+<MathBox label="Two checks for the same email">
+<div slot="formula">
+
+$$
+\begin{aligned}
+H(C_b(B)) &= bh \\
+\operatorname{Verify}(K,M,\sigma) &= 1
+\end{aligned}
+$$
+
+</div>
+
+Here $B$ is the body, $C_b$ applies the body formatting rules, and $bh$ is the hash recorded in the DKIM signature header. The signed input $M$ contains the selected headers and the DKIM signature header with its signature value emptied. That header includes $bh$. The trusted key $K$ verifies the signature $\sigma$.
+
+</MathBox>
+
+The two checks connect a signing domain to specific content. We still need to interpret that content.
+
+## Who chooses the event?
+
+Imagine Alice has a perfectly good ticket to event 43. Tonight’s concert is event 42. If her phone gets to choose the event number, it can answer a much easier question.
+
+So the gate supplies **42**. The proof reads exactly one event and one status from the authenticated body using the company’s agreed template. Missing, duplicated or ambiguous fields fail the check.
+
+<MathBox label="The ticket relation">
+<div slot="formula">
+
+$$
+\begin{gathered}
+x=(K,42) \\
+R(x,w)=1 \iff \\
+\operatorname{DKIM}_K(w)=1 \\
+\land\ \operatorname{Event}(w)=42 \\
+\land\ \operatorname{Status}(w)=\text{confirmed}
+\end{gathered}
+$$
+
+</div>
+
+The trusted domain, coverage rules and parser are fixed here. The public input $x$ comes from the gate. The private witness $w$ contains the signed email. Both fields must come from the very same authenticated message.
+
+</MathBox>
+
+Alice tries the cancellation email again. The signature passes, the event matches and the status fails. Then she scrolls back to Monday.
+
+## Two genuine emails
+
+<Figure caption="Fig. 3 — Follow ticket T7 through three moments. Which evidence answers the gate’s question tonight?">
+  <ProtocolLab mode="time" />
+</Figure>
+
+Monday’s original confirmation satisfies every line of $R$. Tuesday’s cancellation does nothing to invalidate Monday’s signature. Even a proof generated ten seconds ago could use Monday’s email.
+
+**The time of the proof and the time of the evidence are different.** To learn whether ticket T7 is valid now, the gate asks for a fresh answer from the ticket company.
+
+## Can the gate trust a screenshot?
+
+Alice signs in to the ticket website over HTTPS. What does her browser learn that the person looking at a screenshot cannot check?
+
+In a typical certificate-authenticated **TLS 1.3** connection, the browser checks the website’s name and validates a chain of X.509 certificates back to a trusted root. This is part of **public key infrastructure** (PKI). The server demonstrates possession of the corresponding private key by signing the handshake transcript up to that point.
+
+The ticket status arrives **after** that signature. The browser verifies incoming application records with symmetric traffic keys. It knows the key needed to produce a valid tag too. A copied record alone gives the gate no independent way to attribute the response to the server.
+
+<Figure caption="Fig. 4 — Follow the response from the browser to the gate. Then bring a verifier into the connection while it happens.">
+  <ProtocolLab mode="tls" />
+</Figure>
+
+One approach to **zkTLS** uses [multiparty computation](/learn/cryptography/secret-sharing-and-mpc). In **MPC-TLS**, Alice and a verifier participate jointly in the connection so Alice cannot produce convincing server records by herself. The protocol can support proving selected facts about the exchange while keeping unrelated details private.
+
+For our gate, the verifier ties a fresh session to the gate’s request. The proof must link the expected website, the request for ticket T7 and the corresponding response for event 42. A fresh session alone would be useless if the website returned a historical receipt. The gate requires the company’s **current status** response.
+
+The answer is **cancelled**. What if the company could sign a message specifically for the gate?
+
+## A signature meant for the store
+
+The company issues a signed **JSON Web Token** (JWT). The gate uses an allowed algorithm and a trusted key for the expected issuer. Look at three claims in the signed data.
+
+- **iss** identifies the issuer.
+- **aud** identifies the intended recipient or recipients.
+- **exp** gives the time at which the token expires.
+
+<Figure caption="Fig. 5 — It’s 20:00 at the gate. Check the audience and expiration of three signed tokens. Times are displayed in UTC for readability.">
+  <ProtocolLab mode="jwt" />
+</Figure>
+
+For the gate’s token policy, let $I$ be the expected issuer, $A$ the set of audiences and $t$ the gate’s current time. With a valid signature and the expected token type, we still require
+
+$$
+(\mathrm{iss}=I)\ \land\ (\text{gate}\in A)
+\ \land\ (t<\mathrm{exp}).
+$$
+
+At 20:00 a store token valid until 20:30 has half an hour left. It still fails the audience check. Even the gate token must carry the required entitlement for this event. If the ticket is single-use, the gate also needs to check and record redemption.
+
+**OAuth** lets an application obtain limited access to a resource. **OpenID Connect** adds authentication so the app can learn who signed in. A successful sign-in leaves the ticket question open.
+
+## One day makes a difference
+
+Alice buys a new ticket. The concert is for adults only. Can she satisfy the age rule without sharing her birthday?
+
+On an electronic passport, **Data Group 1** (DG1) contains the machine-readable details, including the date of birth. The signed **Document Security Object** (SOD) holds a hash of that data group. Starting from a trusted country signing authority, the verifier validates the document signer’s certificate and checks the signature on the SOD. The proof must connect the date it compares to that authenticated data.
+
+<MathBox label="What the age proof checks">
+<div slot="formula">
+
+$$
+\begin{aligned}
+\operatorname{Trusted}(K_D)&=1 \\
+\operatorname{Verify}(K_D,S)&=1 \\
+H(\mathrm{DG1})&=S.\mathrm{hash}_{1}\\
+\operatorname{DOB}(\mathrm{DG1})&\leq c
+\end{aligned}
+$$
+
+</div>
+
+All four conditions must hold. $K_D$ is the document signer’s public key, $S$ is the signed object and $c$ is the public cutoff date. The proof uses a validated calendar date with the full year resolved. The gate only needs the result.
+
+</MathBox>
+
+<Figure caption="Fig. 6 — The cutoff is June 15, 2008. Move the birthday forward one day, then try an older sister’s authentic record.">
+  <ProtocolLab mode="age" />
+</Figure>
+
+June 15 passes with equality. June 16 misses by a day. Her older sister’s record passes too. The proof establishes the age of the person described by the document. Linking that person to the visitor requires a separate holder check, such as comparing the authenticated portrait to the person at the gate.
+
+<KeyTakeaways>
+
+- A signature authenticates specific data. The proof must parse the fields that decide the outcome.
+- An old confirmation can satisfy a newly generated proof. Ask how the evidence stays current.
+- The browser, the gate and the merchandise store have different ways to verify a message and different reasons to accept it.
+- A passport age check and a check on the person presenting it answer separate questions.
+
+</KeyTakeaways>
+
+## Two green lights
+
+Try finishing this sentence for each example above. **This proof tells me exactly that…**
+
+Now imagine Alice and her younger brother both pass the age check. The gate sees two green lights. What if the phone took a different amount of time to compare their private birthdays?
+
+Next, **Implementing Cryptography Safely**.
+
+**Further reading** — [DKIM verification](https://www.rfc-editor.org/rfc/rfc6376.html#section-6), [TLS 1.3 authentication](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4), [TLSNotary’s MPC-TLS walkthrough](https://tlsnotary.org/docs/protocol/mpc-tls/), [JWT validation](https://www.rfc-editor.org/rfc/rfc8725.html#section-3), [OpenID Connect](https://openid.net/developers/how-connect-works/) and [ICAO’s passport security mechanisms](https://www.icao.int/publications/documents/9303_p11_cons_en.pdf#page=33).
