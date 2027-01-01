@@ -1,0 +1,89 @@
+---
+import MerkleSteps from "./MerkleSteps.astro";
+const modes = {
+  size: {label:"What has to travel?",choices:["Separate","Aggregate","Verifier’s list"]},
+  sign: {label:"What can the ticket company check?",choices:["Sign","Verify","Change to 43"]},
+  sum: {label:"Follow the two tickets",choices:["Signatures","Split pairing","Verify"]},
+  shared: {label:"May we add the public keys?",choices:["Basic","Register keys","Same message"]},
+  venues: {label:"Does Alice meet the threshold?",choices:["Repeated venue","Three venues","Verifier’s view"]}
+};
+interface Props { mode: keyof typeof modes }
+const { mode } = Astro.props;
+const bits=Array.from({length:100},(_,j)=>j);
+---
+<MerkleSteps {...modes[mode]}>
+  {modes[mode].choices.map((_,i)=>(
+    <div data-step hidden={i!==0}>
+      {mode==="size" && <>
+        {i===0 && <div class="grid" aria-label="100 signatures">{bits.map(()=><i></i>)}</div>}
+        {i===1 && <div class="seal">Σ</div>}
+        {i===2 && <div class="list">
+          <span>North Hall · 3P</span><em>↔</em><b>Event 42</b>
+          <span>South Hall · 5P</span><em>↔</em><b>Event 43</b>
+          <span>98 more keys</span><em>↔</em><b>98 messages</b>
+        </div>}
+        <strong>{["100 × 96 = 9,600 bytes","One point · 96 bytes","Match every key to its message"][i]}</strong>
+        <small>{["One dot per compressed signature.","Count only the aggregate signature here.","The sum carries no directory of signers."][i]}</small>
+      </>}
+      {mode==="sign" && <>
+        <strong>North Hall · Event {i===2?"43 → B":"42 → A"}</strong>
+        <div class="duo">
+          <div>{i===0?"Generator P":"Left pairing"}<b>{["3P","e(3P, A)","e(3P, B)"][i]}</b></div>
+          <div>{i===0?"Message point A":"Right pairing"}<b>{i===0?"3A":"e(P, 3A)"}</b></div>
+        </div>
+        <span class:list={[i===2?"bad":"ok"]}>{["Same secret scalar · 3","Both equal T³","Mismatch · reject"][i]}</span>
+        <small>{["Publish 3P and send 3A with the ticket.","The verifier knows both points without knowing 3.","Only the message changed. The original signature stayed fixed."][i]}</small>
+      </>}
+      {mode==="sum" && <>
+        <div class="duo">
+          <div>North Hall<b>{["3A","e(P, 3A)","e(3P, A)"][i]}</b></div>
+          <div>South Hall<b>{["5B","e(P, 5B)","e(5P, B)"][i]}</b></div>
+        </div>
+        <em>{i===0?"↓ Add the points":"↓ Multiply the results"}</em>
+        <strong>{i===0?"Σ = 3A + 5B":"e(P, Σ)"}</strong>
+        <small>{["Alice adds two signatures without either signing key.","Addition in the input becomes multiplication in the target group.","Each scalar now acts on the generator. The verifier uses the public keys."][i]}</small>
+      </>}
+      {mode==="shared" && <>
+        <strong>One announcement · one point C</strong>
+        <div class="duo">
+          {["North","South"].map((name,j)=><div>{name} Hall<b>{i===0?"Same message":i===1?"Key + proof verified":j===0?"3P · 3C":"5P · 5C"}</b></div>)}
+        </div>
+        <span class:list={[i===0?"bad":"ok"]}>{["Basic requires distinct messages","Proofs of possession checked","e(8P, C) = e(P, 8C)"][i]}</span>
+        <small>{["The two message byte strings are identical.","The organizer also checks who may register each key.","Add the keys and add the signatures. The message stays the same."][i]}</small>
+      </>}
+      {mode==="venues" && <>
+        <strong>Required · 3 distinct authorized venues</strong>
+        {i===2 ? <div class="list">
+          <span>Public</span><em>→</em><b>Registry root, message, minimum</b>
+          <span>Received</span><em>→</em><b>ZK proof</b>
+        </div> : <div class="halls">{["North","South",i===0?"North":"West"].map((name,j)=>
+          <div class:list={[i===0 && j!==1 && "bad"]}>
+            <svg viewBox="0 0 64 54" width="50" height="44" stroke="currentColor" fill="none" stroke-width="3" aria-hidden="true">
+              <path d="M4 17L32 3L60 17ZM11 21V42M25 21V42M39 21V42M53 21V42M6 45H58M2 51H62"/>
+            </svg>{name}
+          </div>)}</div>}
+        <span class:list={[i===0?"bad":"ok"]}>{["2 distinct IDs · reject","3 distinct IDs · pass","Proof accepted"][i]}</span>
+        <small>{["North appears twice. Counting entries would give the wrong answer.","Assume all three memberships and the aggregate signature verify.","The successful proof hides the witness. The venue list stays with Alice."][i]}</small>
+      </>}
+    </div>
+  ))}
+</MerkleSteps>
+<style>
+  small {font:500 .92rem/1.5 system-ui;color:#c9d8eb}
+  .duo,.list,.halls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;align-items:stretch}
+  .list {grid-template-columns:1fr auto 1fr;align-items:center;color:var(--sky)}
+  .list b {color:#dfbaff}
+  .duo div,.halls div {border:1px solid #496384;border-radius:10px;padding:.7rem .22rem;color:var(--sky);background:#102237}
+  .duo div+div {color:#dfbaff}
+  .duo b {display:block;margin-top:.35rem;color:#fff}
+  .halls {grid-template-columns:repeat(3,minmax(0,1fr))}
+  svg {display:block;margin:0 auto .45rem}
+  .grid {display:grid;grid-template-columns:repeat(10,1fr);gap:5px;width:min(100%,11rem);margin:auto}
+  i {border-radius:50%;aspect-ratio:1;background:var(--sky)}
+  i:nth-child(even){background:#cf9dff}
+  .seal {width:5rem;line-height:5rem;color:var(--gold);border:3px double var(--gold);margin:.7rem auto;border-radius:50%;font-size:2rem;background:#352a19;box-shadow:0 0 0 7px #30271f}
+  em,strong {color:var(--gold);font-style:normal}
+  .ok {color:var(--mint)}
+  .bad,.halls .bad {color:var(--pink);border-color:#be657e}
+  @media(max-width:480px){.list,.duo,.halls {gap:.28rem;font-size:.81rem}}
+</style>

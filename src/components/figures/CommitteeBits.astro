@@ -1,0 +1,35 @@
+---
+const selected = [true,false,true,true,false,false,true,false];
+---
+<div class="committee-bits">
+  <strong>Eight example committee positions</strong>
+  <div class="bits" role="group" aria-label="Toggle participation by position">
+    {selected.map((on,i)=><button type="button" aria-pressed={on?"true":"false"} aria-label={"Position "+(i+1)}>
+      <b>{on?"1":"0"}</b>PK{i+1}
+    </button>)}
+  </div>
+  <output aria-live="polite">PK1 + PK3 + PK4 + PK7</output>
+  <small>Each 1 selects a key. Changing this set changes the verification input.</small>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>(".committee-bits").forEach(root=>{
+    const bits=Array.from(root.querySelectorAll("button"));
+    bits.forEach(bit=>bit.addEventListener("click",()=>{
+      const on=bit.getAttribute("aria-pressed")!=="true";
+      bit.setAttribute("aria-pressed",String(on));
+      bit.querySelector("b")!.textContent=on?"1":"0";
+      root.querySelector("output")!.textContent=bits.flatMap((b,i)=>b.getAttribute("aria-pressed")==="true"?["PK"+(i+1)]:[]).join(" + ") || "No participants selected.";
+    }));
+  });
+</script>
+<style>
+  .committee-bits {display:grid;gap:1rem;text-align:center;font:600 .94rem/1.55 system-ui;color:#e4edff}
+  .bits {display:grid;grid-template-columns:repeat(8,1fr);gap:.32rem}
+  button {border:1px solid #526782;border-radius:8px;background:#102338;color:#d0daeb;font:inherit;font-size:.8rem;padding:.4rem 0;cursor:pointer}
+  b {display:block;font-size:1.04rem}
+  button[aria-pressed=true] {border-color:#8bd5ff;color:#8bd5ff;background:#183c5b}
+  button:focus-visible {outline:2px solid #ffda8b;outline-offset:2px}
+  output {color:#ffda8b}
+  small {font-weight:500;color:#c9d8eb}
+  @media(max-width:560px){.bits {grid-template-columns:repeat(4,1fr)}}
+</style>

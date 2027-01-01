@@ -1,0 +1,173 @@
+---
+track: cryptography
+module: "Beyond single-party cryptography"
+lessonNumber: "22"
+title: "Implementing Cryptography Safely"
+duration: "9:07"
+description: "Two age proofs pass. Why did the phone do different work? Follow the comparison, restart a ticket scanner and test all 169 products in a tiny field."
+order: 22
+youtubeHref: "https://youtu.be/KaZcNWLalRg"
+prevTitle: "Real-World Protocols in ZK Applications"
+prevHref: "/learn/cryptography/real-world-protocols-in-zk-applications"
+nextTitle: "BLS Signatures & Aggregation"
+nextHref: "/learn/cryptography/bls-signatures-and-aggregation"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import SafetyLab from "../../components/figures/SafetyLab.astro";
+import MontgomeryLab from "../../components/figures/MontgomeryLab.astro";
+
+**Before you start**, review [Math 04 — Modular Arithmetic](/learn/math/modular-arithmetic), [Math 06 — Finite Fields](/learn/math/finite-fields), [Cryptography 01 — Complexity & NP Relations](/learn/cryptography/complexity-and-np-relations) and [08 — Symmetric Encryption & AEAD](/learn/cryptography/symmetric-encryption-and-aead).
+
+## Two green lights
+
+At the end of the [last lesson](/learn/cryptography/real-world-protocols-in-zk-applications), Alice showed the concert gate that she was old enough to enter. Tonight her younger brother is coming too. He turned eighteen yesterday.
+
+They use the same phone. The gate sees two green lights. But imagine a square lighting up each time the phone compares one part of a birthday. Why does one row have two empty spaces?
+
+<Figure caption="Fig. 1 — Compare the two runs, give them a fixed schedule, then switch to the gate’s view.">
+  <SafetyLab mode="dates" />
+</Figure>
+
+The public cutoff is June 15, 2008. Alice was born in 2005. Her year alone settles the comparison. Her brother was born on June 14, 2008. His year and month match the cutoff, so the phone has to read the day.
+
+The verifier only learns the result of the age test. Someone who can observe the time spent preparing the proof might also learn whether the comparison stopped early. An observable effect like this can become a **side channel**.
+
+## What does constant time mean?
+
+For a fixed public input size, we want secrets to have no influence on the control flow, the memory addresses accessed or the latency of the instructions used. In our example the phone can read and compare all three fields, then combine the results with a constant-time selection routine.
+
+Two runs can still take different numbers of nanoseconds. Your operating system may interrupt one of them. The question is whether changing the **secret** changes observable behavior.
+
+<Figure caption="Fig. 2 — Two lookups each take one step. Watch the address, then try a fixed scan.">
+  <SafetyLab mode="memory" />
+</Figure>
+
+Counting operations would miss the difference between slots 1 and 5. Even a source program that looks uniform can change when compiled. For production software, use reviewed routines and assess the compiled build on the intended hardware. These diagrams illustrate the properties to check.
+
+## The ticket scanner loses power
+
+The scanner encrypts a log entry with AES-GCM for each admission. It uses a counter as part of the nonce. The last three values were 40, 41 and 42. The power fails. Yesterday’s backup comes back with the same encryption key and a counter set to 40.
+
+**Should the scanner write the next entry?** Decide before opening the second view.
+
+<Figure caption="Fig. 3 — Replay the restart. The third view assumes a reservation was durably recorded before the first write.">
+  <SafetyLab mode="restart" />
+</Figure>
+
+AES-GCM requires a fresh nonce for every encryption under the same key. Here the scanner is the only writer. Before using 40, it can reserve 40 through 49 by saving **50** as the next starting point in storage that survives a rollback. Only after that write succeeds may it use the block.
+
+After a crash it reserves the next block and resumes at 50. Seven values go unused. That is fine. If the scanner cannot establish freshness, it must stop using that key for new encryption. Multiple writers also need disjoint allocations, and the counter must never wrap under the same key.
+
+## Can we use the counter for the key?
+
+A counter can meet the nonce requirement here even though anyone can predict 50. An encryption key needs unpredictability. Generate it through a trusted cryptographic library using a secure random source.
+
+Now suppose the prover needs a uniform element of $\mathbb F_{13}$. Four fair bits give sixteen equally likely integers. Try reducing each one modulo 13. How many inputs land on zero? How many land on twelve?
+
+<Figure caption="Fig. 4 — Count the inputs for each remainder. Switch to rejection sampling to remove the extra blocks.">
+  <SafetyLab mode="sample" />
+</Figure>
+
+<MathBox label="Where the bias comes from">
+<div slot="formula">
+
+$$
+\begin{gathered}
+Y=X\bmod 13\\
+\Pr[Y=0]=\tfrac{2}{16}\\
+\Pr[Y=12]=\tfrac{1}{16}\\
+\Pr[Z=r]=\tfrac{1}{13}
+\end{gathered}
+$$
+
+</div>
+
+Here $X$ is the four-bit draw. Both 0 and 13 give zero. Only 12 gives twelve. In the last line, $Z$ is the first draw below 13, and $r$ can be any integer from 0 to 12.
+
+</MathBox>
+
+Draw again independently whenever you get 13, 14 or 15. Each accepted value now has exactly one route into the field. This is **rejection sampling**. Use a library’s uniform sampler for the actual field and check its timing requirements.
+
+## A remainder without long division
+
+Keep one answer in mind for the rest of the lesson. $5\cdot8=40=3\cdot13+1$. The remainder is **1**.
+
+A prover does many multiplications with the same modulus. **Barrett reduction** lets us precompute a scaled approximation of its reciprocal. In this small example the scale is $256=2^8$. For a nonnegative integer, dividing by 256 and rounding down amounts to shifting right eight bits.
+
+<MathBox label="Estimate the quotient">
+<div slot="formula">
+
+$$
+\begin{aligned}
+\mu&=\lfloor256/13\rfloor=19\\
+\hat q&=\lfloor40\mu/256\rfloor\\
+&=\lfloor760/256\rfloor=2
+\end{aligned}
+$$
+
+</div>
+
+We know three groups fit. Where did the third one go?
+
+</MathBox>
+
+<Figure caption="Fig. 5 — Each large block contains 13 units. Follow the estimate through the final correction.">
+  <SafetyLab mode="barrett" />
+</Figure>
+
+The estimate is one short. Subtracting $2\cdot13$ leaves 14, so one more subtraction gives 1. The number of corrections depends on the input bounds and scale. For our field products $0\leq t\leq144$, the reciprocal error changes the unrounded quotient by less than $144/256<1$, so at most one correction is needed.
+
+## Why does the library return three?
+
+You run the same product in a second library and see **3**. First ask how it stores **1**.
+
+In **Montgomery form**, choose $R=16$, which is coprime to 13. Store $a$ as $\bar a=aR\bmod13$. In particular, $\bar 1=16\bmod13=3$. The answer on screen may already be correct.
+
+<MathBox label="Keep one copy of the scale">
+<div slot="formula">
+
+$$
+\begin{aligned}
+\bar 5&=2,\quad \bar 8=11\\
+t&=2\cdot11=22\\
+u&=(22+2\cdot13)/16\\
+&=48/16=3
+\end{aligned}
+$$
+
+</div>
+
+The product contains two factors of $R$. Adding a multiple of 13 preserves its residue and makes the division exact. Dividing by 16 removes one factor. The result still has the other.
+
+</MathBox>
+
+How did we choose the multiplier 2? Since $13\cdot11\equiv-1\pmod{16}$, take $k=11t\bmod16$. Then $t+13k$ is divisible by 16. If the quotient reaches 13, subtract 13 to bring it back into range. To decode, multiply by $R^{-1}=9$ modulo 13. We get $3\cdot9\bmod13=1$.
+
+<Figure caption="Fig. 6 — Change either factor, then run all 169 comparisons. This small arithmetic model demonstrates correctness only.">
+  <MontgomeryLab />
+</Figure>
+
+## Three tests before opening the gate
+
+1. **Arithmetic.** Decode every product and compare it with ordinary multiplication modulo 13. Include zero.
+2. **Scanner.** Cut power halfway through a reservation and restore an old backup. Check that the next nonce was never used with this key.
+3. **Phone.** Keep the public age result fixed and vary the birthday. Check the execution path and memory accesses in the actual build.
+
+Passing the first test establishes the product result for every input in this tiny field. It says nothing about the time taken. Each test answers a different question.
+
+<KeyTakeaways>
+
+- The proof can hide a birthday from the verifier while the prover’s software reveals information through its behavior.
+- Nonce uniqueness, key unpredictability and uniform field sampling are three separate requirements.
+- Decode a field element before comparing its stored representation with an ordinary integer.
+
+</KeyTakeaways>
+
+## One last concert question
+
+Both green lights are still on. Now the band wants to announce a tour, and a hundred venues have signed their dates. How much data does Alice need to carry all those signatures? Try the bonus lesson on [BLS Signatures & Aggregation](/learn/cryptography/bls-signatures-and-aggregation).
+
+**Further reading** — [BearSSL on constant-time code](https://bearssl.org/constanttime.html), [RFC 5116 on nonce formation](https://www.rfc-editor.org/rfc/rfc5116.html#section-3.1), [NIST’s GCM specification](https://csrc.nist.gov/pubs/sp/800/38/d/final) and [libsodium’s uniform random integers](https://libsodium.gitbook.io/doc/generating_random_data).

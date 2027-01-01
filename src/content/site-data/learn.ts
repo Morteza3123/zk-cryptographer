@@ -201,6 +201,13 @@ export const lessonManifest: Record<string, LessonModule[]> = {
         { num: "19", title: "Oblivious Transfer, Garbled Circuits & VOLE", duration: "9:14", slug: "oblivious-transfer-garbled-circuits-and-vole" },
         { num: "20", title: "Lattice Cryptography & Post-Quantum Security", duration: "8:56", slug: "lattice-cryptography-and-post-quantum-security" },
         { num: "21", title: "Real-World Protocols in ZK Applications", duration: "9:12", slug: "real-world-protocols-in-zk-applications" },
+        { num: "22", title: "Implementing Cryptography Safely", duration: "9:07", slug: "implementing-cryptography-safely" },
+      ],
+    },
+    {
+      module: "Bonus episode",
+      items: [
+        { num: "23", title: "BLS Signatures & Aggregation", duration: "8:23", slug: "bls-signatures-and-aggregation" },
       ],
     },
   ],

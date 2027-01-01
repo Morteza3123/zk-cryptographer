@@ -1,0 +1,91 @@
+---
+import MerkleSteps from "./MerkleSteps.astro";
+const modes = {
+  dates: {label:"Which comparison does the phone run?",choices:["Stop early","Fixed schedule","Gate’s view"]},
+  memory: {label:"Which places does the program read?",choices:["Secret A","Secret B","Fixed reads"]},
+  restart: {label:"What happens after a power cut?",choices:["Before crash","Old backup","Reserved block"]},
+  sample: {label:"How do we turn four bits into a field element?",choices:["Reduce","Count","Reject and retry"]},
+  barrett: {label:"How many groups of 13 fit in 40?",choices:["Estimate","Subtract","Correct"]}
+};
+interface Props { mode: keyof typeof modes }
+const {mode} = Astro.props;
+const nums = Array.from({length:16},(_,i)=>i);
+---
+<MerkleSteps {...modes[mode]}>
+  {modes[mode].choices.map((_,i)=>(
+    <div data-step hidden={i!==0}>
+      {mode==="dates" && <>
+        {i!==2 && <strong>Cutoff · June 15, 2008</strong>}
+        {["Alice","Brother"].map((name,row)=>
+          <div class="trace">
+            <span>{name}</span>
+            {i!==2 && ["Year","Month","Day"].map((field,j)=>
+              <span class:list={["field",i===0 && row===0 && j>0 && "skip"]}>
+                {i===0 && row===0 && j>0 ? "—":field}
+              </span>)}
+            <b class="good">✓ Pass</b>
+          </div>)}
+        <small>{["Alice’s year settles the question. Her brother’s comparison reaches the day.",
+          "Both comparisons visit all three fields. The answers stay the same.",
+          "The gate sees two successful age checks. The work on the phone stays off screen."][i]}</small>
+      </>}
+      {mode==="memory" && <>
+        <strong>Memory slots</strong>
+        <div class="slots">{nums.slice(0,8).map(n=>
+          <span class:list={["field",(i===2 || n===1+4*i) && "lit"]}>{n}</span>)}</div>
+        <b>{i===2 ? "Read slots 0 through 7 for either secret" : "One read · slot "+(1+4*i)}</b>
+        <small>{i===2?"This toy scan touches every slot in order. Selection must also be independent of secret control flow.":"Change the secret. Does the address change even when the read count stays at one?"}</small>
+      </>}
+      {mode==="restart" && <>
+        <strong>Scanner · same encryption key</strong>
+        <div class="chain">{nums.slice(0,11).map(n=>
+          <span class:list={["field",n<3 && "used", i===1 && n===0 && "bad", i===2 && n===10 && "lit"]}>{40+n}</span>)}</div>
+        <small>{["40, 41 and 42 already used. Power fails before 43.",
+          "Backup proposes 40 again. Stop before encrypting.",
+          "With 50 saved first outside the backup, skip 43–49 after the crash."][i]}</small>
+        <b class:list={[i===1?"warn":"good"]}>{["Last used · 42","40 already used","Resume at 50"][i]}</b>
+      </>}
+      {mode==="sample" && <>
+        <strong>{i===0?"Input → remainder":"Ways to reach each remainder"}</strong>
+        {i===0 ? <div class="draws">{nums.map(n=><span class:list={["field",n>=13&&"bad"]}>{n} → {n%13}</span>)}</div> :
+          <div class="hist">{nums.slice(0,13).map(n=>
+            <div>{i===1 && n<3 && <span class="extra"></span>}<span></span><b>{n}</b></div>)}</div>}
+        <small>{["13, 14 and 15 land on 0, 1 and 2 again.","Every block counts one input. Zero gets two. Twelve gets one.",
+          "Discard 13, 14 and 15 and draw again. Each output has one accepted input."][i]}</small>
+      </>}
+      {mode==="barrett" && <>
+        <strong>{["⌊40 × 19 / 256⌋ = 2","40 − 2 × 13 = 14","14 − 13 = 1"][i]}</strong>
+        <div class="strip">{nums.slice(0,3).map(n=><span class:list={[n<(i===2?3:2) && "taken"]}>13</span>)}<i></i></div>
+        <small>{["The estimate accounts for the two blue groups.","There is still a full group of 13 in the gold region.","Three full groups fit. The thin gold piece is the remaining 1."][i]}</small>
+      </>}
+    </div>
+  ))}
+</MerkleSteps>
+<style>
+  small {font:500 .92rem/1.5 system-ui;color:#c9d8eb}
+  strong {color:var(--gold)}
+  .trace,.slots,.chain,.draws,.hist {display:grid;align-items:center;gap:.32rem}
+  .trace {grid-template-columns:1.35fr repeat(3,1fr) 1.25fr}
+  .trace b {grid-column:-2}
+  .slots {grid-template-columns:repeat(8,1fr)}
+  .chain {grid-template-columns:repeat(11,1fr)}
+  .draws {grid-template-columns:repeat(4,1fr)}
+  .field {border-radius:.4rem;background:#11253c;border:1px solid #456183;padding:.55rem 0;color:var(--sky)}
+  .skip {background:none;border-style:dashed;color:#a8bcd6}
+  .used {color:#ebd29c;background:#32281d}
+  .lit,.good {color:var(--mint)}
+  .lit {background:#123a38;border-color:var(--mint)}
+  .bad,.warn {color:var(--pink)}
+  .bad {background:#3d2334;border-color:var(--pink)}
+  .hist {grid-template-columns:repeat(13,1fr);align-items:end}
+  .hist span {display:block;height:2.1rem;background:var(--sky);border-radius:4px;margin-bottom:3px}
+  .hist .extra {background:var(--pink)}
+  .strip {display:grid;grid-template-columns:repeat(3,13fr) 1fr;gap:2px;color:#0c1a2c}
+  .strip>* {background:var(--gold);padding:.8rem 0}
+  .taken {background:var(--sky)}
+  @media(max-width:500px){
+    .trace,.slots,.chain,.hist,.draws {gap:2px;font-size:.73rem}
+    .chain {grid-template-columns:repeat(6,1fr)}
+    .trace .field {border:none}
+  }
+</style>

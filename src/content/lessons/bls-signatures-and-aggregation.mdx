@@ -1,0 +1,215 @@
+---
+track: cryptography
+module: "Bonus episode"
+lessonNumber: "23"
+title: "BLS Signatures & Aggregation"
+duration: "8:23"
+description: "How do a hundred signatures fit into 96 bytes? Follow two concert venues through BLS signing, pairing checks, proof of possession and a private proof of approval."
+order: 23
+youtubeHref: "https://youtu.be/1fHeL3vqs2g"
+prevTitle: "Implementing Cryptography Safely"
+prevHref: "/learn/cryptography/implementing-cryptography-safely"
+---
+
+import Figure from "../../components/Figure.astro";
+import MathBox from "../../components/MathBox.astro";
+import KeyTakeaways from "../../components/KeyTakeaways.astro";
+import BlsLab from "../../components/figures/BlsLab.astro";
+import CommitteeBits from "../../components/figures/CommitteeBits.astro";
+
+**Before you start**, review [Cryptography 11 — Digital Signatures](/learn/cryptography/digital-signatures), [13 — Pairings in Practice](/learn/cryptography/pairings-in-practice) and [14 — Curve Cycles, Embedded Curves & Hash-to-Curve](/learn/cryptography/curve-cycles-embedded-curves-hash-to-curve).
+
+## A hundred signatures in 96 bytes
+
+The band from our [last lesson](/learn/cryptography/implementing-cryptography-safely) is going on tour. A hundred venues each signed a different message confirming a date. Alice has to send the signatures to the ticket company.
+
+Each signature takes 96 bytes. How many bytes does she need for all one hundred?
+
+<Figure caption="Fig. 1 — Combine the hundred points. Then look at what the ticket company still needs to know.">
+  <BlsLab mode="size" />
+</Figure>
+
+**Boneh–Lynn–Shacham (BLS) signatures** can be added together. The sum is another point in the same group. With the BLS12-381 convention we use here, a compressed signature in $G_2$ takes 96 bytes, whether it represents one signature or the sum of a hundred. The saving is $9{,}600-96=9{,}504$ bytes of signature data.
+
+Now cover up the list. Can you tell from the sum which venues signed? Can you even tell what they signed? Keep those questions in mind.
+
+## Two points and one secret
+
+North Hall signs **Event 42**. This short label stands for the exact encoded message, including the venue and event details. Both sides must use the same bytes and the same BLS ciphersuite.
+
+Start with a fixed generator $P$ in $G_1$. Hash the message to a point $A$ in $G_2$. For the drawing, give North Hall the secret scalar 3. Real keys are generated securely from a much larger space.
+
+<MathBox label="One scalar acts on two different points">
+<div slot="formula">
+
+$$
+\begin{aligned}
+A&=H(m)\\
+PK&=3P\in G_1\\
+\sigma&=3A\in G_2
+\end{aligned}
+$$
+
+</div>
+
+Publish the public key $PK$. Send the signature $\sigma$. The ticket company can recompute $A$ from $m$.
+
+</MathBox>
+
+The ticket company knows the two products. How can it check that they use the same scalar without learning the scalar?
+
+## Where does the three go?
+
+A pairing $e$ takes one point from each group and returns an element of a third group, $G_T$. Write $T=e(P,A)$. Bilinearity lets us move a scalar from either input into an exponent in the target group.
+
+<MathBox label="The verifier’s equality">
+<div slot="formula">
+
+$$
+\begin{aligned}
+e(PK,A)&=e(3P,A)\\
+&=T^3\\
+e(P,\sigma)&=e(P,3A)\\
+&=T^3
+\end{aligned}
+$$
+
+</div>
+
+Only the explanation needs the number 3. The verifier compares $e(PK,H(m))$ with $e(P,\sigma)$ using validated inputs.
+
+</MathBox>
+
+Keep the signature and public key fixed. Change Event 42 to Event 43. **Which side changes?**
+
+<Figure caption="Fig. 2 — Follow North Hall’s signature through verification. Change just the message and compare the two pairings.">
+  <BlsLab mode="sign" />
+</Figure>
+
+The right side still uses the original signature. On the left the new message hashes to a different point $B$ in this example. The comparison fails. Now suppose South Hall really does sign Event 43 with secret scalar 5. Alice has two genuine signatures.
+
+## Alice adds the signatures
+
+North Hall gives Alice $3A$. South Hall gives her $5B$. Alice adds the two curve points herself. She needs neither secret key.
+
+<Figure caption="Fig. 3 — Turn the sum inside one pairing into a product of two pairings. Move each scalar to the public key side.">
+  <BlsLab mode="sum" />
+</Figure>
+
+<MathBox label="Two different messages">
+<div slot="formula">
+
+$$
+\begin{gathered}
+\Sigma = 3A+5B\\
+e(P,\Sigma)\\
+= e(P,3A+5B)\\
+= e(P,3A)\,e(P,5B)\\
+= e(3P,A)\,e(5P,B)
+\end{gathered}
+$$
+
+</div>
+
+North Hall’s key goes with $A$. South Hall’s goes with $B$. Swapping the two messages changes the check even though the aggregate signature stays put.
+
+</MathBox>
+
+For $n$ distinct messages, the ticket company compares
+
+$$
+\prod_{i=1}^{n} e(PK_i,H(m_i))=e(P,\Sigma).
+$$
+
+There are still a hundred terms on the left for a hundred different messages. A library can share work across those terms using a multi-pairing. The verifier still needs the association between each message and its authenticated public key.
+
+## What if everyone signs the same announcement?
+
+The **Basic** BLS aggregation scheme requires distinct messages. For a common message we’ll use the **proof of possession** variant. The organizer validates each venue’s key and verifies its proof of possession before trusting that key for this check.
+
+Why ask for a proof? A public key written on a registration form says nothing by itself about who controls it. Without the proper checks, a group could appear to include someone who never signed. This is the **rogue-key problem**.
+
+A venue produces the proof using its secret key and the canonical bytes of its public key. The proof uses a separate hash domain so that a proof of key possession and an ordinary signature serve different purposes. The organizer must also confirm that the key belongs to an authorized venue.
+
+<Figure caption="Fig. 4 — Start with the Basic scheme. Register the keys under the proof of possession scheme, then combine the two approvals.">
+  <BlsLab mode="shared" />
+</Figure>
+
+Both venues now sign exactly the same bytes. Call the new point $C=H(m)$. The message no longer needs a different partner for each key.
+
+<MathBox label="One common message">
+<div slot="formula">
+
+$$
+\begin{gathered}
+\Sigma=3C+5C=8C\\
+K=3P+5P=8P\\
+e(8P,C)=e(P,8C)
+\end{gathered}
+$$
+
+</div>
+
+The shape of the check is familiar again. One combined public key, one message and one aggregate signature. Which keys should go into that sum?
+
+</MathBox>
+
+## How Ethereum indicates who signed
+
+An Ethereum light client can verify an update signed by participants in a sync committee. Think of **512 positions** in a fixed order. A bit at each position tells the client whether to include the corresponding public key.
+
+<Figure caption="Fig. 5 — Toggle a few positions in a miniature committee. Read the resulting key sum from left to right.">
+  <CommitteeBits />
+</Figure>
+
+The participation bits are meaningful only with the correct committee list. For the signature check, the client uses the selected keys, the signing root and the aggregate signature. The light client protocol also checks the update’s context and required participation. This toy selector illustrates just the key selection step.
+
+## Do three entries mean three approvals?
+
+Back at the concert, the band wants approval from at least **three different authorized venues**. Alice wants to prove that she has enough approvals without naming the venues.
+
+Her private list reads North Hall, South Hall, North Hall. Count the distinct names before you open the second view.
+
+<Figure caption="Fig. 6 — Replace the duplicate with West Hall. Then switch to the verifier’s view of the successful proof.">
+  <BlsLab mode="venues" />
+</Figure>
+
+There are only two venues in the original list. Even a successful pairing check would leave the band’s counting rule unanswered. A venue with two registered keys should still count once. That is why the circuit compares **venue identities**.
+
+## Back to our first lesson
+
+Return to the [statement and witness](/learn/cryptography/complexity-and-np-relations). The organizer publishes a trusted registry root $\rho$ binding each authorized venue ID to its key. Assume the organizer has verified key ownership, authorization and proofs of possession, and requires separate signing keys for distinct venues.
+
+The public input $x$ contains the root, the announcement $m$ and the minimum of three. Alice’s witness $w$ contains the selected venue IDs, their keys, their [membership proofs](/learn/cryptography/advanced-merkle-structures) and the aggregate signature for those signers.
+
+<MathBox label="What must the circuit enforce?">
+<div slot="formula">
+
+$$
+\begin{aligned}
+x&=(\rho,m,3)\\
+S&=\{id_1,\ldots,id_n\}\\
+|S|&=n\ge 3\\
+K&=\sum_{i=1}^n PK_i
+\end{aligned}
+$$
+
+</div>
+
+The signature must satisfy $e(K,H(m))=e(P,\Sigma)$. For every selected entry the circuit must also verify a membership path for the pair $(id_i,PK_i)$ under $\rho$. The same entries drive both the count and the key sum. The circuit enforces the signature scheme’s point and key validity checks too.
+
+</MathBox>
+
+The condition $|S|=n$ rejects repeated identities. Alice can choose a valid subset if she has the corresponding signatures. If the total count is private too, a fixed-size circuit can use constrained selection bits so unused slots contribute neither a venue nor a key.
+
+<KeyTakeaways>
+
+- The aggregate signature takes one point. The verifier still needs the right keys and messages.
+- A shared message allows the public keys to be combined under the proof of possession scheme after the required checks.
+- Proving three distinct approvals requires membership and identity checks alongside signature verification.
+
+</KeyTakeaways>
+
+The ticket company used to ask Alice for the whole list. Now it can name a registry, an announcement and a minimum. **How can Alice convince the company that she knows a witness while keeping the list private?** That is where our Zero Knowledge series begins.
+
+**Further reading** — [BLS signature schemes and proof of possession (CFRG draft)](https://www.ietf.org/archive/id/draft-irtf-cfrg-bls-signature-06.html#section-3), [RFC 9380 on hashing to elliptic curves](https://www.rfc-editor.org/rfc/rfc9380.html) and [Ethereum’s light client verification rules](https://ethereum.github.io/consensus-specs/specs/altair/light-client/sync-protocol/#validate_light_client_update).
